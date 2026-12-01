@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星拍 · 接单端</title>
+<style>
+:root{
+  --brand:#4F46C7; --brand-2:#6D5CE7; --brand-soft:#EEECFF;
+  --accent:#E8603C; --accent-soft:#FFF0EB;
+  --success:#0E9F6E; --warn:#D97706; --danger:#DC2626;
+  --ink:#1A1D29; --ink-2:#4A5163; --ink-3:#8A92A4;
+  --bg:#F5F6F8; --card:#fff; --line:#E6E9F0;
+  --r:12px; --sh:0 1px 3px rgba(26,29,41,.04);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#E9EBF0;color:var(--ink);font-size:14px;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px 10px}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.phone{width:390px;height:844px;max-height:calc(100vh - 40px);background:var(--bg);border-radius:36px;overflow:hidden;box-shadow:0 24px 60px rgba(26,29,41,.18),0 0 0 7px #fff,0 0 0 8px #DFE1E8;display:flex;flex-direction:column;position:relative;flex:none}
+.status{height:36px;flex:none;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:11px;font-weight:600;color:var(--ink);position:relative;z-index:30;border-bottom:1px solid transparent}
+.app{flex:1;overflow:hidden;position:relative;background:var(--bg)}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding-bottom:66px;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.active{display:block}
+
+/* 导航栏 */
+.nav{height:50px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:10px;position:sticky;top:0;z-index:15}
+.nav-back{width:32px;height:32px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);border-radius:8px}
+.nav-back:hover{background:var(--bg)}
+.nav-title{font-size:15px;font-weight:700;flex:1}
+.nav-act{width:32px;height:32px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);position:relative;border-radius:8px}
+.nav-act:hover{background:var(--bg)}
+.nav-act .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* 通用 */
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--sh);border:1px solid #EFF0F4}
+.pad{padding:14px}
+.muted{color:var(--ink-3)}
+.mini{font-size:11px}
+.sec{margin:16px 14px 10px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.sec .more{font-size:11px;color:var(--ink-3);font-weight:500;display:flex;align-items:center;gap:2px}
+.tag{display:inline-flex;align-items:center;font-size:10px;padding:3px 7px;border-radius:5px;font-weight:600;white-space:nowrap}
+.tag.b{background:var(--brand-soft);color:var(--brand)}
+.tag.o{background:var(--accent-soft);color:var(--accent)}
+.tag.g{background:#E6F6EF;color:var(--success)}
+.tag.gray{background:#F2F3F6;color:var(--ink-2)}
+.tag.y{background:#FEF3E2;color:var(--warn)}
+.btn{border:none;border-radius:9px;padding:12px 16px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+.btn:active{opacity:.88}
+.btn-p{background:var(--brand);color:#fff}
+.btn-o{background:var(--accent);color:#fff}
+.btn-line{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.btn-sm{padding:7px 12px;font-size:11px;width:auto;border-radius:7px}
+
+/* 隐藏滚动条（关键修复） */
+.noscroll{overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none}
+.noscroll::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}
+
+/* 首页 */
+.home-top{background:#fff;padding:12px 14px 0;border-bottom:1px solid var(--line)}
+.brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.brand{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:800;letter-spacing:.3px}
+.brand-mark{width:25px;height:25px;border-radius:7px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center}
+.search{height:36px;background:#F3F4F7;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 11px;color:var(--ink-3);font-size:12px;margin-bottom:12px}
+.search .icon{width:16px;height:16px}
+.income{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:12px;box-shadow:var(--sh)}
+.income-main{flex:1}
+.income-main label{font-size:10px;color:var(--ink-3);display:block}
+.income-main b{font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.3px}
+.income-main b em{font-size:12px;font-style:normal;font-weight:600;margin-right:2px}
+.income-sep{width:1px;height:30px;background:var(--line);margin:0 14px}
+.income-item{text-align:center}
+.income-item b{font-size:15px;display:block;font-weight:700}
+.income-item span{font-size:9px;color:var(--ink-3)}
+.cats{display:flex;gap:18px;padding:0 14px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.cat{font-size:12px;color:var(--ink-2);white-space:nowrap;padding-bottom:8px;border-bottom:2px solid transparent;cursor:pointer;font-weight:600}
+.cat.active{color:var(--brand);border-color:var(--brand)}
+.filters{display:flex;gap:7px;padding:11px 14px 7px;background:var(--bg)}
+.filter{font-size:11px;padding:5px 11px;border-radius:6px;background:#fff;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap;cursor:pointer;font-weight:600}
+.filter.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.task-list{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.task{background:#fff;border:1px solid #EFF0F4;border-radius:11px;padding:12px;display:flex;gap:11px;cursor:pointer;box-shadow:var(--sh)}
+.task:active{background:#FCFCFE}
+.thumb{width:84px;height:84px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.thumb svg,.post-img svg{width:46px;height:46px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.th-1{background:#E8EDF9;color:#5672A8}.th-2{background:#F9E9E4;color:#C4654A}.th-3{background:#F6E9EE;color:#B96A86}.th-4{background:#E6F1EC;color:#4F9073}.th-5{background:#EDEAF8;color:#7B6CB3}
+.thumb .flag{position:absolute;top:0;left:0;background:rgba(26,29,41,.78);color:#fff;font-size:9px;padding:2px 6px;border-radius:0 0 6px 0}
+.tinfo{flex:1;min-width:0;display:flex;flex-direction:column}
+.tinfo h4{font-size:13px;font-weight:700;margin:0 0 6px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tinfo .tags{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap}
+.tinfo .meta{font-size:10px;color:var(--ink-3);display:flex;gap:10px;margin-top:auto}
+.tinfo .meta span{display:flex;align-items:center;gap:3px}
+.tinfo .meta .icon{width:11px;height:11px}
+.tbottom{display:flex;align-items:flex-end;justify-content:space-between;margin-top:6px}
+.price{color:var(--accent);font-weight:800;font-size:16px;letter-spacing:-.3px}
+.price small{font-size:11px;font-weight:600}
+.join{background:var(--brand);color:#fff;border:none;font-size:11px;font-weight:700;padding:6px 12px;border-radius:7px;cursor:pointer}
+
+/* 登录 / 注册 / 实名 */
+.auth{background:#fff;min-height:100%;padding:38px 24px 30px}
+.auth-logo{width:52px;height:52px;border-radius:14px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.auth-logo .icon{width:28px;height:28px}
+.auth h2{font-size:22px;margin:0 0 5px;font-weight:800}
+.auth .sub{font-size:12px;color:var(--ink-3);margin:0 0 28px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:7px}
+.input{height:44px;border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;gap:9px;padding:0 12px;background:#fff;transition:.15s}
+.input:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.input .icon{width:17px;height:17px;color:var(--ink-3)}
+.input input{border:none;outline:none;flex:1;font-size:13px;font-family:inherit;background:transparent;min-width:0;color:var(--ink)}
+.input input::placeholder{color:#B4BAC7}
+.input .code{font-size:11px;color:var(--brand);font-weight:700;cursor:pointer;white-space:nowrap;border:none;background:transparent;padding:0}
+.auth-links{display:flex;justify-content:space-between;font-size:11px;color:var(--brand);margin:4px 0 22px;cursor:pointer}
+.auth-links span:last-child{color:var(--ink-3)}
+.agreement{display:flex;align-items:flex-start;gap:7px;font-size:10px;color:var(--ink-3);margin:14px 0;line-height:1.6}
+.agreement input{margin-top:2px;accent-color:var(--brand)}
+.agreement b{color:var(--brand)}
+.auth-tip{margin-top:20px;padding:12px;background:#F7F8FA;border-radius:9px;font-size:10px;color:var(--ink-3);line-height:1.7}
+.auth-tip b{color:var(--ink-2)}
+.auth-switch{text-align:center;font-size:12px;color:var(--ink-3);margin-top:20px}
+.auth-switch b{color:var(--brand);cursor:pointer}
+
+/* 任务详情 */
+.detail-hero{background:#EDF0F7;height:210px;display:flex;align-items:center;justify-content:center;position:relative}
+.detail-hero>svg{width:110px;height:110px;color:#7A86A8;stroke:currentColor;fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.detail-body{padding:14px}
+.detail-card{background:#fff;border:1px solid #EFF0F4;border-radius:11px;padding:14px;margin-bottom:10px}
+.detail-card h3{font-size:15px;margin:0 0 8px;font-weight:700;line-height:1.45}
+.detail-price{display:flex;align-items:baseline;gap:6px;margin-bottom:9px}
+.detail-price b{font-size:25px;color:var(--accent);font-weight:800;letter-spacing:-.5px}
+.detail-price span{font-size:10px;color:var(--ink-3)}
+.detail-tags{display:flex;gap:5px;flex-wrap:wrap}
+.req{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.req div{background:#F7F8FA;border-radius:8px;padding:9px 10px}
+.req label{font-size:9px;color:var(--ink-3);display:block}
+.req b{font-size:12px;font-weight:700}
+.merchant{display:flex;align-items:center;gap:9px}
+.merchant .av{width:34px;height:34px;border-radius:9px;background:#DDE7F5;color:#4A6B96;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.merchant b{font-size:12px;display:block}
+.merchant span{font-size:10px;color:var(--ink-3)}
+.tl{margin-top:8px}
+.tl-item{display:flex;gap:10px;position:relative;padding-bottom:13px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item:before{content:"";position:absolute;left:6px;top:15px;bottom:0;width:1px;background:var(--line)}
+.tl-item:last-child:before{display:none}
+.tl-dot{width:13px;height:13px;border-radius:50%;border:3px solid var(--brand);background:#fff;flex:none;margin-top:2px;position:relative;z-index:2}
+.tl-item b{font-size:11px;display:block}
+.tl-item span{font-size:10px;color:var(--ink-3)}
+.warn{background:#FFFAF0;border:1px solid #F5E3BF;color:#8A6416;border-radius:8px;padding:10px;font-size:10px;line-height:1.7}
+.detail-bar{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px 12px;display:none;align-items:center;gap:12px;z-index:20}
+.detail-bar.show{display:flex}
+.detail-bar .price{margin-right:auto}
+.detail-bar .btn{width:auto;flex:1;padding:12px}
+
+/* 我的任务 */
+.status-tabs{display:flex;gap:16px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:50px;z-index:14}
+.status-t{font-size:12px;color:var(--ink-3);padding:12px 0 10px;border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer;font-weight:600}
+.status-t.active{color:var(--brand);border-color:var(--brand)}
+.my-list{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.my-card{background:#fff;border:1px solid #EFF0F4;border-radius:11px;padding:13px}
+.my-head{display:flex;gap:10px;align-items:center}
+.my-thumb{width:48px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.my-thumb svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.my-head b{font-size:12px;display:block}
+.my-head span{font-size:10px;color:var(--ink-3)}
+.steps{display:flex;margin:14px 0 10px}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.step i{width:18px;height:18px;border-radius:50%;background:#EFF0F4;color:var(--ink-3);font-size:9px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.step.done i{background:var(--brand);color:#fff}
+.step.now i{background:var(--accent);color:#fff}
+.step .icon{width:11px;height:11px}
+.step:after{content:"";position:absolute;top:8px;left:50%;width:100%;height:2px;background:#EFF0F4;z-index:1}
+.step:last-child:after{display:none}
+.step.done:after{background:var(--brand)}
+.step em{font-size:9px;color:var(--ink-3);font-style:normal;white-space:nowrap}
+.my-act{display:flex;gap:7px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.my-act .btn{font-size:10px;padding:6px 11px}
+
+/* 等级 */
+.level-hero{background:#fff;padding:18px 14px;border-bottom:1px solid var(--line)}
+.level-card{background:#F7F5FF;border:1px solid #E2DCFF;border-radius:12px;padding:16px}
+.level-top{display:flex;align-items:center;gap:13px}
+.level-badge{width:52px;height:52px;border-radius:14px;background:var(--brand);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.level-badge b{font-size:19px;line-height:1}
+.level-badge span{font-size:8px;opacity:.85;margin-top:2px}
+.level-info b{font-size:17px;font-weight:800;display:block}
+.level-info span{font-size:11px;color:var(--ink-2)}
+.level-prog{margin-top:14px}
+.level-prog .row{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-2);margin-bottom:6px}
+.bar{height:7px;background:#E4E0FA;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:4px}
+.level-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px}
+.lv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center}
+.lv.current{border-color:var(--brand);background:#FAF9FF}
+.lv.done{background:#F7F8FA}
+.lv .n{font-size:15px;font-weight:800;color:var(--brand)}
+.lv.done .n{color:var(--ink-3)}
+.lv .t{font-size:10px;color:var(--ink-2);display:block;margin:3px 0}
+.lv .c{font-size:9px;color:var(--ink-3)}
+.level-table{margin:0 14px 16px}
+.level-table table{font-size:11px}
+.level-table th,.level-table td{padding:8px 9px}
+
+/* 社区 */
+.comm-tabs{display:flex;gap:18px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:50px;z-index:14}
+.posts{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.post{background:#fff;border:1px solid #EFF0F4;border-radius:11px;padding:13px}
+.post-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.post-av{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.post-head b{font-size:12px;display:block}
+.post-head span{font-size:9px;color:var(--ink-3)}
+.post p{font-size:12px;line-height:1.65;margin:0 0 9px;color:var(--ink-2)}
+.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.post-img{height:78px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.post-img svg{width:36px;height:36px}
+.post-foot{display:flex;align-items:center;gap:16px;font-size:10px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:9px}
+.post-foot span{display:flex;align-items:center;gap:4px}
+.post-foot .icon{width:13px;height:13px}
+.auto-tag{background:#E6F6EF;color:var(--success);font-size:9px;padding:2px 6px;border-radius:4px;font-weight:700;margin-left:6px}
+
+/* 钱包 / 我的 */
+.wallet-card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:18px;margin:14px}
+.wallet-card label{font-size:10px;color:var(--ink-3)}
+.wallet-card b{display:block;font-size:30px;font-weight:800;letter-spacing:-1px;margin:4px 0 14px}
+.wallet-card .btn{padding:10px;width:130px}
+.wallet-stats{display:flex;gap:9px;margin:0 14px 14px}
+.wallet-stat{flex:1;background:#fff;border:1px solid #EFF0F4;border-radius:10px;padding:11px;text-align:center}
+.wallet-stat b{display:block;font-size:15px;font-weight:800}
+.wallet-stat span{font-size:9px;color:var(--ink-3)}
+.bills{padding:0 14px;display:flex;flex-direction:column;gap:8px}
+.bill{background:#fff;border:1px solid #EFF0F4;border-radius:10px;padding:11px;display:flex;align-items:center;gap:10px}
+.bill .bi{width:32px;height:32px;border-radius:9px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none}
+.bill .bi.out{background:#F2F3F6;color:var(--ink-3)}
+.bill-info{flex:1;min-width:0}
+.bill-info b{font-size:11px;display:block}
+.bill-info span{font-size:9px;color:var(--ink-3)}
+.bill-amt{font-size:12px;font-weight:800}
+.bill-amt.plus{color:var(--accent)}
+.me-hero{background:#fff;padding:18px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.me-av{width:52px;height:52px;border-radius:14px;background:#F3E4E8;display:flex;align-items:center;justify-content:center;font-size:22px}
+.me-hero b{font-size:16px;display:block}
+.me-hero span{font-size:10px;color:var(--ink-3)}
+.me-stats{display:flex;background:#fff;margin:0 14px 12px;border:1px solid #EFF0F4;border-radius:11px;padding:12px 0}
+.me-stat{flex:1;text-align:center;border-right:1px solid var(--line)}
+.me-stat:last-child{border:none}
+.me-stat b{display:block;font-size:15px;font-weight:800}
+.me-stat span{font-size:9px;color:var(--ink-3)}
+.menu{margin:0 14px 12px;background:#fff;border:1px solid #EFF0F4;border-radius:11px;overflow:hidden}
+.menu-item{display:flex;align-items:center;gap:10px;padding:12px 13px;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;cursor:pointer}
+.menu-item:last-child{border:none}
+.menu-item .icon{color:var(--brand);width:17px;height:17px}
+.menu-item .right{margin-left:auto;font-size:10px;color:var(--ink-3);display:flex;align-items:center;gap:3px;font-weight:400}
+.menu-item .right .icon{width:12px;height:12px;color:var(--ink-3)}
+
+/* 消息 */
+.msgs{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.msg{background:#fff;border:1px solid #EFF0F4;border-radius:10px;padding:12px;display:flex;gap:10px}
+.msg-av{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.msg-info{flex:1;min-width:0}
+.msg-info b{font-size:12px;display:block}
+.msg-info span{font-size:10px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-time{font-size:9px;color:var(--ink-3)}
+
+/* Tab */
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:62px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:25;padding-bottom:4px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3);font-size:10px;cursor:pointer;font-weight:600;position:relative}
+.tab.active{color:var(--brand)}
+.tab .icon{width:20px;height:20px}
+.tab .dot{position:absolute;top:4px;right:calc(50% - 14px);width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+.toast{position:absolute;left:50%;bottom:80px;transform:translate(-50%,8px);background:rgba(26,29,41,.92);color:#fff;font-size:11px;padding:9px 16px;border-radius:18px;z-index:60;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.demo{position:fixed;left:16px;bottom:16px;font-size:10px;color:#8A92A4;line-height:1.6;max-width:190px}
+@media(max-width:520px){body{padding:0}.phone{width:100%;height:100vh;max-height:none;border-radius:0;box-shadow:none}.demo{display:none}}
+</style>
+</head>
+<body>
+
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3"/><path d="M8 7l1-2h6l1 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2 3 5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></symbol>
+  <symbol id="i-setting" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4L10 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.5 3h4l.5-3a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.6.1-1Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="m14 6 4 4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.3 0L12 7.1l-1.5-1.5a5.2 5.2 0 1 0-7.3 7.3L12 21l8.8-8.1a5.2 5.2 0 0 0 0-7.3z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="g-dress" viewBox="0 0 48 48"><path d="M19 8h10l3 5-4 3v6l7 17H12l7-17v-6l-4-3z"/><path d="M20 8c0-3 8-3 8 0"/></symbol>
+  <symbol id="g-lipstick" viewBox="0 0 48 48"><rect x="18" y="20" width="12" height="20" rx="2"/><path d="M19 20V9h10v11M19 14h10"/></symbol>
+  <symbol id="g-ring" viewBox="0 0 48 48"><circle cx="24" cy="30" r="9"/><path d="m18 20 3-8h6l3 8z"/></symbol>
+  <symbol id="g-watch" viewBox="0 0 48 48"><rect x="14" y="16" width="20" height="16" rx="4"/><path d="M18 16V8h12v8M18 32v8h12v-8M24 21v4l3 2"/></symbol>
+  <symbol id="g-bag" viewBox="0 0 48 48"><path d="M12 18h24l2 22H10z"/><path d="M18 18v-5a6 6 0 0 1 12 0v5"/></symbol>
+</svg>
+
+<div class="phone">
+  <div class="status" id="status"><span>9:41</span><div style="display:flex;gap:5px"><span>●●●</span><span>◕</span><span>▰▰▰</span></div></div>
+  <div class="app">
+
+    <!-- 登录 -->
+    <section class="page" id="page-login">
+      <div class="auth">
+        <div class="auth-logo"><svg class="icon"><use href="#i-camera"/></svg></div>
+        <h2>登录星拍</h2><p class="sub">接单赚钱，从登录开始</p>
+        <div class="field"><label>手机号</label><div class="input"><svg class="icon"><use href="#i-phone"/></svg><input type="tel" placeholder="请输入手机号" value="13800138000"></div></div>
+        <div class="field"><label>密码</label><div class="input"><svg class="icon"><use href="#i-lock"/></svg><input type="password" placeholder="请输入密码" value="123456"></div></div>
+        <div class="auth-links"><span>忘记密码？</span><span>验证码登录</span></div>
+        <button class="btn btn-p" onclick="doLogin()">登录</button>
+        <div class="auth-switch">还没有账号？<b onclick="go('register')">立即注册</b></div>
+        <div class="auth-tip"><b>安全提示</b><br>星拍不会以任何名义收取押金、培训费或信誉分充值费用。任何要求先转账的接单信息均为诈骗。</div>
+      </div>
+    </section>
+
+    <!-- 注册 -->
+    <section class="page" id="page-register">
+      <div class="auth">
+        <div class="auth-logo"><svg class="icon"><use href="#i-camera"/></svg></div>
+        <h2>注册账号</h2><p class="sub">手机号注册，实名认证后即可接单</p>
+        <div class="field"><label>手机号</label><div class="input"><svg class="icon"><use href="#i-phone"/></svg><input type="tel" placeholder="请输入手机号"></div></div>
+        <div class="field"><label>验证码</label><div class="input"><svg class="icon"><use href="#i-shield"/></svg><input placeholder="请输入验证码"><button class="code" onclick="sendCode(this)">获取验证码</button></div></div>
+        <div class="field"><label>设置密码</label><div class="input"><svg class="icon"><use href="#i-lock"/></svg><input type="password" placeholder="6-20 位密码"></div></div>
+        <div class="agreement"><input type="checkbox" checked><span>我已阅读并同意 <b>《用户协议》</b> 和 <b>《隐私政策》</b></span></div>
+        <button class="btn btn-p" onclick="doRegister()">注册并实名认证</button>
+        <div class="auth-switch">已有账号？<b onclick="go('login')">返回登录</b></div>
+      </div>
+    </section>
+
+    <!-- 支付宝实名 -->
+    <section class="page" id="page-verify">
+      <div class="nav"><button class="nav-back" onclick="go('login')"><svg class="icon"><use href="#i-back"/></svg></button><div class="nav-title">支付宝实名认证</div></div>
+      <div class="auth" style="padding-top:22px">
+        <p class="sub" style="margin-bottom:22px">佣金将通过支付宝提现，请填写与支付宝一致的实名信息。提交后不可随意修改。</p>
+        <div class="field"><label>支付宝真实姓名 <span style="color:var(--danger)">*</span></label><div class="input"><svg class="icon"><use href="#i-user"/></svg><input placeholder="请输入身份证上的真实姓名" value="王小明"></div></div>
+        <div class="field"><label>支付宝账号 <span style="color:var(--danger)">*</span></label><div class="input"><svg class="icon"><use href="#i-wallet"/></svg><input placeholder="手机号或邮箱" value="13800138000"></div></div>
+        <div class="field"><label>身份证号（选填，用于核验）</label><div class="input"><svg class="icon"><use href="#i-shield"/></svg><input placeholder="请输入身份证号"></div></div>
+        <button class="btn btn-p" onclick="doVerify()">提交实名信息</button>
+        <div class="auth-tip"><b>信息用途</b><br>真实姓名与支付宝账号仅用于佣金提现打款，加密存储，不会公开展示。平台不会索要支付宝登录密码或支付密码。</div>
+      </div>
+    </section>
+
+    <!-- 首页 -->
+    <section class="page active" id="page-home">
+      <div class="home-top">
+        <div class="brand-row">
+          <div class="brand"><span class="brand-mark"><svg class="icon" style="width:15px;height:15px"><use href="#i-camera"/></svg></span>星拍</div>
+          <button class="nav-act" onclick="go('msg')"><svg class="icon"><use href="#i-bell"/></svg><i class="dot"></i></button>
+        </div>
+        <div class="search"><svg class="icon"><use href="#i-search"/></svg>搜索任务、品类、商家</div>
+        <div class="income">
+          <div class="income-main"><label>本月预估收益（元）</label><b><em>¥</em>1,280</b></div>
+          <div class="income-sep"></div>
+          <div class="income-item"><b>12</b><span>本月完成</span></div>
+          <div class="income-sep"></div>
+          <div class="income-item" onclick="go('level')" style="cursor:pointer"><b style="color:var(--brand)">Lv3</b><span>当前等级 ›</span></div>
+        </div>
+      </div>
+      <div class="cats noscroll">
+        <div class="cat active" onclick="pickCat(this)">全部</div><div class="cat" onclick="pickCat(this)">服饰</div><div class="cat" onclick="pickCat(this)">美妆</div><div class="cat" onclick="pickCat(this)">饰品</div><div class="cat" onclick="pickCat(this)">箱包</div><div class="cat" onclick="pickCat(this)">数码</div><div class="cat" onclick="pickCat(this)">鞋靴</div>
+      </div>
+      <div class="filters noscroll">
+        <div class="filter active" onclick="pickFilter(this)">推荐</div><div class="filter" onclick="pickFilter(this)">最新发布</div><div class="filter" onclick="pickFilter(this)">佣金最高</div><div class="filter" onclick="pickFilter(this)">低门槛</div><div class="filter" onclick="pickFilter(this)">赠拍</div>
+      </div>
+      <div class="sec">可接任务 <span class="more">共 24 个</span></div>
+      <div class="task-list">
+        <div class="task" onclick="go('detail')"><div class="thumb th-1"><svg><use href="#g-dress"/></svg><i class="flag">寄拍</i></div><div class="tinfo"><h4>蓝色碎花连衣裙 · 春夏新品买家秀</h4><div class="tags"><span class="tag b">服饰</span><span class="tag gray">3张图</span><span class="tag gray">需寄回</span></div><div class="meta"><span><svg class="icon"><use href="#i-users"/></svg>8人报名</span><span><svg class="icon"><use href="#i-clock"/></svg>2天后截止</span></div><div class="tbottom"><span class="price"><small>¥</small>180</span><button class="join" onclick="event.stopPropagation();join(this)">报名</button></div></div></div>
+        <div class="task" onclick="go('detail')"><div class="thumb th-2"><svg><use href="#g-lipstick"/></svg><i class="flag">赠拍</i></div><div class="tinfo"><h4>复古哑光口红套装 · 小红书种草笔记</h4><div class="tags"><span class="tag b">美妆</span><span class="tag gray">图文+视频</span><span class="tag g">样品自留</span></div><div class="meta"><span><svg class="icon"><use href="#i-users"/></svg>15人报名</span><span><svg class="icon"><use href="#i-clock"/></svg>4天后截止</span></div><div class="tbottom"><span class="price"><small>¥</small>260</span><button class="join" onclick="event.stopPropagation();join(this)">报名</button></div></div></div>
+        <div class="task" onclick="go('detail')"><div class="thumb th-3"><svg><use href="#g-ring"/></svg><i class="flag">寄拍</i></div><div class="tinfo"><h4>珍珠耳环 · 平铺特写拍摄</h4><div class="tags"><span class="tag b">饰品</span><span class="tag gray">5张图</span><span class="tag gray">需寄回</span></div><div class="meta"><span><svg class="icon"><use href="#i-users"/></svg>5人报名</span><span><svg class="icon"><use href="#i-clock"/></svg>1天后截止</span></div><div class="tbottom"><span class="price"><small>¥</small>90</span><button class="join" onclick="event.stopPropagation();join(this)">报名</button></div></div></div>
+        <div class="task" onclick="go('detail')"><div class="thumb th-4"><svg><use href="#g-watch"/></svg><i class="flag">寄拍</i></div><div class="tinfo"><h4>轻智能运动手环 · 15秒短视频</h4><div class="tags"><span class="tag b">数码</span><span class="tag gray">短视频</span><span class="tag gray">需寄回</span></div><div class="meta"><span><svg class="icon"><use href="#i-users"/></svg>3人报名</span><span><svg class="icon"><use href="#i-clock"/></svg>3天后截止</span></div><div class="tbottom"><span class="price"><small>¥</small>320</span><button class="join" onclick="event.stopPropagation();join(this)">报名</button></div></div></div>
+        <div class="task" onclick="go('detail')"><div class="thumb th-5"><svg><use href="#g-bag"/></svg><i class="flag">赠拍</i></div><div class="tinfo"><h4>亚麻托特包 · 通勤搭配图文</h4><div class="tags"><span class="tag b">箱包</span><span class="tag gray">4张图</span><span class="tag g">样品自留</span></div><div class="meta"><span><svg class="icon"><use href="#i-users"/></svg>20人报名</span><span><svg class="icon"><use href="#i-clock"/></svg>5天后截止</span></div><div class="tbottom"><span class="price"><small>¥</small>120</span><button class="join" onclick="event.stopPropagation();join(this)">报名</button></div></div></div>
+      </div>
+    </section>
+
+    <!-- 任务详情 -->
+    <section class="page" id="page-detail">
+      <div class="nav"><button class="nav-back" onclick="go('home')"><svg class="icon"><use href="#i-back"/></svg></button><div class="nav-title">任务详情</div><button class="nav-act" onclick="toast('已复制分享链接')"><svg class="icon"><use href="#i-right"/></svg></button></div>
+      <div class="detail-hero"><svg><use href="#g-dress"/></svg></div>
+      <div class="detail-body">
+        <div class="detail-card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="tag o">急招</span><span class="mini muted">2 小时前发布</span></div><h3>蓝色碎花连衣裙 · 春夏新品买家秀</h3><div class="detail-price"><b>¥180</b><span>佣金 · 含往返运费</span></div><div class="detail-tags"><span class="tag b">服饰女装</span><span class="tag gray">寄拍需寄回</span><span class="tag gray">限女性模特</span></div></div>
+        <div class="detail-card"><div style="font-size:13px;font-weight:700;margin-bottom:4px">拍摄要求</div><div class="req"><div><label>交付数量</label><b>3 张平面图</b></div><div><label>拍摄风格</label><b>清新自然</b></div><div><label>交付期限</label><b>收货后 3 天</b></div><div><label>发布平台</label><b>小红书（可选）</b></div></div><p class="mini" style="color:var(--ink-2);line-height:1.7;margin:10px 0 0">需展示全身效果与面料细节，图片干净无水印；原图一并交付，商家审核通过后结算佣金。</p></div>
+        <div class="detail-card"><div style="font-size:13px;font-weight:700;margin-bottom:10px">发布商家</div><div class="merchant"><div class="av">雨</div><div><b>烟雨楼台服饰旗舰店</b><span>企业已认证 · 好评率 98% · 86 单</span></div></div></div>
+        <div class="detail-card"><div style="font-size:13px;font-weight:700;margin-bottom:10px">任务流程</div><div class="tl"><div class="tl-item"><i class="tl-dot"></i><div><b>报名并被选中</b><span>提交模卡，等待商家审核</span></div></div><div class="tl-item"><i class="tl-dot"></i><div><b>商家寄出样品</b><span>填写收货地址，等待快递</span></div></div><div class="tl-item"><i class="tl-dot"></i><div><b>收货拍摄</b><span>先验货录像，按脚本拍摄</span></div></div><div class="tl-item"><i class="tl-dot"></i><div><b>提交成片审核</b><span>上传图片，商家确认</span></div></div><div class="tl-item"><i class="tl-dot"></i><div><b>寄回商品 · 结算</b><span>填写寄回单号，平台放款</span></div></div></div></div>
+        <div class="warn">平台提示：任何要求先交钱、刷单或充值"信誉分"的行为均为诈骗。收货请全程录像留证。</div>
+      </div>
+      <div class="detail-bar" id="detail-bar"><div><span class="price"><small>佣金 </small><b style="font-size:18px">¥180</b></span><div class="mini muted">剩 5 个名额</div></div><button class="btn btn-p" onclick="join(this)">立即报名</button></div>
+    </section>
+
+    <!-- 我的任务 -->
+    <section class="page" id="page-tasks">
+      <div class="nav"><div class="nav-title">我的任务</div><button class="nav-act" onclick="toast('暂无新消息')"><svg class="icon"><use href="#i-bell"/></svg></button></div>
+      <div class="status-tabs noscroll"><div class="status-t active" onclick="pickTab(this)">全部</div><div class="status-t" onclick="pickTab(this)">待接单</div><div class="status-t" onclick="pickTab(this)">待拍摄</div><div class="status-t" onclick="pickTab(this)">待审核</div><div class="status-t" onclick="pickTab(this)">待寄回</div><div class="status-t" onclick="pickTab(this)">已完成</div></div>
+      <div class="my-list">
+        <div class="my-card"><div class="my-head"><div class="my-thumb th-1"><svg><use href="#g-dress"/></svg></div><div style="flex:1"><b>蓝色碎花连衣裙</b><span>烟雨楼台服饰 · ¥180</span></div><span class="tag b">待拍摄</span></div><div class="steps"><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>报名</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>发货</em></div><div class="step now"><i>3</i><em>拍摄</em></div><div class="step"><i>4</i><em>审核</em></div><div class="step"><i>5</i><em>完成</em></div></div><div class="my-act"><button class="btn btn-line btn-sm" onclick="toast('物流：中通 SF1234567890')">物流</button><button class="btn btn-p btn-sm" onclick="toast('已打开发布页（演示）')">发社区</button></div></div>
+        <div class="my-card"><div class="my-head"><div class="my-thumb th-2"><svg><use href="#g-lipstick"/></svg></div><div style="flex:1"><b>复古哑光口红套装</b><span>花颜美妆 · ¥260</span></div><span class="tag o">待审核</span></div><div class="steps"><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>报名</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>发货</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>拍摄</em></div><div class="step now"><i>4</i><em>审核</em></div><div class="step"><i>5</i><em>完成</em></div></div><div class="my-act"><button class="btn btn-line btn-sm" onclick="toast('成片已提交，等待审核')">查看提交</button></div></div>
+        <div class="my-card"><div class="my-head"><div class="my-thumb th-3"><svg><use href="#g-ring"/></svg></div><div style="flex:1"><b>珍珠耳环 · 平铺特写</b><span>初见饰品 · ¥90</span></div><span class="tag gray">待寄回</span></div><div class="steps"><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>报名</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>发货</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>拍摄</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>通过</em></div><div class="step now"><i>5</i><em>寄回</em></div></div><div class="my-act"><button class="btn btn-p btn-sm" onclick="toast('请填写寄回单号（演示）')">填写单号</button></div></div>
+        <div class="my-card"><div class="my-head"><div class="my-thumb th-5"><svg><use href="#g-bag"/></svg></div><div style="flex:1"><b>亚麻托特包 · 通勤搭配</b><span>简物生活 · ¥150</span></div><span class="tag g">已完成</span></div><div class="steps"><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>报名</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>发货</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>拍摄</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>通过</em></div><div class="step done"><i><svg class="icon"><use href="#i-check"/></svg></i><em>完成</em></div></div><div class="my-act"><span class="mini muted" style="margin-right:auto">¥150 已到账</span><button class="btn btn-line btn-sm" onclick="go('community')">已发社区</button></div></div>
+      </div>
+    </section>
+
+    <!-- 等级中心 -->
+    <section class="page" id="page-level">
+      <div class="nav"><button class="nav-back" onclick="go('me')"><svg class="icon"><use href="#i-back"/></svg></button><div class="nav-title">接单等级</div><button class="nav-act" onclick="toast('等级规则说明（演示）')"><svg class="icon"><use href="#i-help"/></svg></button></div>
+      <div class="level-hero"><div class="level-card"><div class="level-top"><div class="level-badge"><b>Lv3</b><span>熟练</span></div><div class="level-info"><b>熟练达人</b><span>累计完成 28 单 · 佣金加成 +4%</span></div></div><div class="level-prog"><div class="row"><span>距离 Lv4 骨干</span><span>28 / 30 单</span></div><div class="bar"><i style="width:93%"></i></div><div class="row" style="margin:6px 0 0"><span class="mini muted">再完成 2 单即可升级，解锁报名不限次与优先派单</span></div></div></div></div>
+      <div class="sec">全部等级 <span class="more">按累计完成单数升级</span></div>
+      <div class="level-grid">
+        <div class="lv done"><div class="n">Lv1</div><span class="t">新人</span><div class="c">0-4 单</div></div><div class="lv done"><div class="n">Lv2</div><span class="t">试用</span><div class="c">5-14 单</div></div><div class="lv current"><div class="n">Lv3</div><span class="t">熟练</span><div class="c">15-29 单</div></div>
+        <div class="lv"><div class="n">Lv4</div><span class="t">骨干</span><div class="c">30-49 单</div></div><div class="lv"><div class="n">Lv5</div><span class="t">资深</span><div class="c">50-79 单</div></div><div class="lv"><div class="n">Lv6</div><span class="t">金牌</span><div class="c">80-119 单</div></div>
+        <div class="lv"><div class="n">Lv7</div><span class="t">钻石</span><div class="c">120-179 单</div></div><div class="lv"><div class="n">Lv8</div><span class="t">皇冠</span><div class="c">180-259 单</div></div><div class="lv"><div class="n">Lv9</div><span class="t">殿堂</span><div class="c">260+ 单</div></div>
+      </div>
+      <div class="sec">等级权益</div>
+      <div class="level-table card pad" style="padding:0"><table><thead><tr><th>等级</th><th>每日报名</th><th>权益</th><th>加成</th></tr></thead><tbody><tr><td>Lv3 熟练</td><td>8 次</td><td>开放中等佣金任务</td><td>+4%</td></tr><tr><td>Lv4 骨干</td><td>不限</td><td>优先派单</td><td>+6%</td></tr><tr><td>Lv5 资深</td><td>不限</td><td>专属任务池</td><td>+8%</td></tr><tr><td>Lv6 金牌</td><td>不限</td><td>高佣邀约</td><td>+10%</td></tr></tbody></table></div>
+    </section>
+
+    <!-- 社区 -->
+    <section class="page" id="page-community">
+      <div class="nav"><div class="nav-title">接单社区</div><button class="nav-act" onclick="toast('已打开发帖页（演示）')"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+      <div class="comm-tabs noscroll"><div class="status-t active" onclick="pickTab(this)">推荐</div><div class="status-t" onclick="pickTab(this)">最新</div><div class="status-t" onclick="pickTab(this)">服饰圈</div><div class="status-t" onclick="pickTab(this)">美妆圈</div><div class="status-t" onclick="pickTab(this)">我的</div></div>
+      <div class="posts">
+        <div class="post"><div class="post-head"><div class="post-av" style="background:#F3E4E8">🍒</div><div><b>樱桃小丸子</b><span>10 分钟前 · Lv3<span class="auto-tag">接单后自动发布</span></span></div></div><p>这次的碎花裙实物比图片还好看！面料很透气，上身很显瘦，商家小姐姐人也超好，验货录像一发就确认了。真心推荐这个商家～</p><div class="post-imgs"><div class="post-img th-1"><svg><use href="#g-dress"/></svg></div><div class="post-img th-1"><svg><use href="#g-dress"/></svg></div><div class="post-img th-5"><svg><use href="#g-bag"/></svg></div></div><div class="post-foot"><span><svg class="icon"><use href="#i-heart"/></svg>128</span><span><svg class="icon"><use href="#i-chat"/></svg>24</span><span style="margin-left:auto">来自「蓝色碎花连衣裙」</span></div></div>
+        <div class="post"><div class="post-head"><div class="post-av" style="background:#E4EDF8">🌸</div><div><b>春日桃花</b><span>1 小时前 · Lv5<span class="auto-tag">接单后自动发布</span></span></div></div><p>哑光口红的颜色真的很日常，薄涂厚涂都好看。拍摄过程很顺利，佣金到账也快，已经第二次合作啦！</p><div class="post-imgs"><div class="post-img th-2"><svg><use href="#g-lipstick"/></svg></div><div class="post-img th-2"><svg><use href="#g-lipstick"/></svg></div></div><div class="post-foot"><span><svg class="icon"><use href="#i-heart"/></svg>86</span><span><svg class="icon"><use href="#i-chat"/></svg>12</span><span style="margin-left:auto">来自「复古口红套装」</span></div></div>
+        <div class="post"><div class="post-head"><div class="post-av" style="background:#EDEAF8">👗</div><div><b>烟雨楼台</b><span>3 小时前 · Lv4</span></div></div><p>分享一个平铺拍摄小技巧：饰品类用白色背景布 + 侧光，金属反光会特别好看。大家接单前记得先试光～</p><div class="post-imgs"><div class="post-img th-3"><svg><use href="#g-ring"/></svg></div><div class="post-img th-3"><svg><use href="#g-ring"/></svg></div><div class="post-img th-4"><svg><use href="#g-watch"/></svg></div></div><div class="post-foot"><span><svg class="icon"><use href="#i-heart"/></svg>215</span><span><svg class="icon"><use href="#i-chat"/></svg>39</span><span style="margin-left:auto">经验分享</span></div></div>
+        <div class="post"><div class="post-head"><div class="post-av" style="background:#E6F1EC">🧁</div><div><b>奶油小蛋糕</b><span>昨天 · Lv7<span class="auto-tag">接单后自动发布</span></span></div></div><p>托特包容量真的很大，通勤完全够用。这次是赠拍，样品直接留下了，性价比很高的一次合作。</p><div class="post-imgs"><div class="post-img th-5"><svg><use href="#g-bag"/></svg></div></div><div class="post-foot"><span><svg class="icon"><use href="#i-heart"/></svg>64</span><span><svg class="icon"><use href="#i-chat"/></svg>8</span><span style="margin-left:auto">来自「亚麻托特包」</span></div></div>
+      </div>
+    </section>
+
+    <!-- 消息 -->
+    <section class="page" id="page-msg">
+      <div class="nav"><button class="nav-back" onclick="go('home')"><svg class="icon"><use href="#i-back"/></svg></button><div class="nav-title">消息</div><button class="nav-act" onclick="toast('已全部标为已读')"><svg class="icon"><use href="#i-check"/></svg></button></div>
+      <div class="msgs">
+        <div class="msg"><div class="msg-av" style="background:var(--brand-soft);color:var(--brand)"><svg class="icon"><use href="#i-bell"/></svg></div><div class="msg-info"><b>平台通知</b><span>你报名的「蓝色碎花连衣裙」已通过审核，商家已发货</span></div><span class="msg-time">10:24</span></div>
+        <div class="msg"><div class="msg-av" style="background:#F3E4E8">💬</div><div class="msg-info"><b>烟雨楼台服饰</b><span>亲，裙子收到后麻烦拍一张吊牌细节图哦～</span></div><span class="msg-time">昨天</span></div>
+        <div class="msg"><div class="msg-av" style="background:#E6F6EF;color:var(--success)"><svg class="icon"><use href="#i-check"/></svg></div><div class="msg-info"><b>审核结果</b><span>「复古口红套装」成片已通过，佣金即将到账</span></div><span class="msg-time">昨天</span></div>
+        <div class="msg"><div class="msg-av" style="background:#FFF0EB;color:var(--accent)"><svg class="icon"><use href="#i-coin"/></svg></div><div class="msg-info"><b>收益到账</b><span>「亚麻托特包」佣金 ¥150 已转入可提现余额</span></div><span class="msg-time">周三</span></div>
+        <div class="msg"><div class="msg-av" style="background:#EEECFF;color:var(--brand)"><svg class="icon"><use href="#i-star"/></svg></div><div class="msg-info"><b>等级提升</b><span>恭喜！你已完成 28 单，再接 2 单升级 Lv4</span></div><span class="msg-time">周一</span></div>
+      </div>
+    </section>
+
+    <!-- 钱包 -->
+    <section class="page" id="page-wallet">
+      <div class="nav"><button class="nav-back" onclick="go('me')"><svg class="icon"><use href="#i-back"/></svg></button><div class="nav-title">我的钱包</div><button class="nav-act" onclick="toast('支付宝：王小明 138****8000')"><svg class="icon"><use href="#i-wallet"/></svg></button></div>
+      <div class="wallet-card"><label>可提现余额（元）</label><b>1,280.00</b><button class="btn btn-p" onclick="toast('已提交提现申请（演示）')">提现到支付宝</button></div>
+      <div class="wallet-stats"><div class="wallet-stat"><b style="color:var(--brand)">¥3,460</b><span>累计收益</span></div><div class="wallet-stat"><b style="color:var(--accent)">¥480</b><span>待入账</span></div><div class="wallet-stat"><b>28</b><span>完成单</span></div></div>
+      <div class="sec">收支明细</div>
+      <div class="bills">
+        <div class="bill"><div class="bi"><svg class="icon"><use href="#i-coin"/></svg></div><div class="bill-info"><b>任务佣金 · 亚麻托特包</b><span>11-26 14:32</span></div><div class="bill-amt plus">+¥150.00</div></div>
+        <div class="bill"><div class="bi"><svg class="icon"><use href="#i-coin"/></svg></div><div class="bill-info"><b>任务佣金 · 口红套装</b><span>11-22 09:18</span></div><div class="bill-amt plus">+¥260.00</div></div>
+        <div class="bill"><div class="bi out"><svg class="icon"><use href="#i-wallet"/></svg></div><div class="bill-info"><b>提现到支付宝</b><span>11-20 20:05</span></div><div class="bill-amt">-¥800.00</div></div>
+        <div class="bill"><div class="bi"><svg class="icon"><use href="#i-coin"/></svg></div><div class="bill-info"><b>任务佣金 · 珍珠耳环</b><span>11-10 16:52</span></div><div class="bill-amt plus">+¥90.00</div></div>
+      </div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="page" id="page-me">
+      <div class="me-hero"><div class="me-av">🍒</div><div style="flex:1"><b>樱桃小丸子</b><span>手机号 138****8000 · 已实名</span></div><button class="nav-act" onclick="toast('已打开设置（演示）')"><svg class="icon"><use href="#i-setting"/></svg></button></div>
+      <div class="me-stats"><div class="me-stat"><b>28</b><span>接单数</span></div><div class="me-stat"><b>100%</b><span>完成率</span></div><div class="me-stat"><b style="color:var(--brand)" onclick="go('level')">Lv3</b><span>等级 ›</span></div><div class="me-stat"><b>4.9</b><span>评分</span></div></div>
+      <div class="menu">
+        <div class="menu-item" onclick="go('level')"><svg class="icon"><use href="#i-star"/></svg>我的等级<span class="right">熟练 · 差 2 单升级 <svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="go('verify')"><svg class="icon"><use href="#i-shield"/></svg>支付宝实名<span class="right">王小明 138****8000 <svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="go('wallet')"><svg class="icon"><use href="#i-wallet"/></svg>我的钱包<span class="right">¥1,280.00 <svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="toast('已打开发货地址（演示）')"><svg class="icon"><use href="#i-box"/></svg>收货地址<span class="right"><svg class="icon"><use href="#i-right"/></svg></span></div>
+      </div>
+      <div class="menu">
+        <div class="menu-item" onclick="toast('社区自动发帖已开启')"><svg class="icon"><use href="#i-edit"/></svg>社区自动发帖<span class="right">已开启 <svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="toast('已打开我的帖子（演示）')"><svg class="icon"><use href="#i-chat"/></svg>我的帖子<span class="right">8 篇 <svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="toast('已打开帮助中心（演示）')"><svg class="icon"><use href="#i-help"/></svg>帮助中心<span class="right"><svg class="icon"><use href="#i-right"/></svg></span></div>
+        <div class="menu-item" onclick="go('login')"><svg class="icon"><use href="#i-lock"/></svg>退出登录<span class="right"><svg class="icon"><use href="#i-right"/></svg></span></div>
+      </div>
+    </section>
+
+    <nav class="tabbar">
+      <div class="tab active" data-page="home" onclick="go('home')"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab" data-page="tasks" onclick="go('tasks')"><svg class="icon"><use href="#i-list"/></svg>任务</div>
+      <div class="tab" data-page="community" onclick="go('community')"><svg class="icon"><use href="#i-users"/></svg>社区</div>
+      <div class="tab" data-page="me" onclick="go('me')"><svg class="icon"><use href="#i-user"/></svg>我的</div>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+<div class="demo">示例原型 · 品牌名与所有数据均为演示占位，未连接真实后端与支付</div>
+
+<script>
+var timer;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(timer);timer=setTimeout(function(){t.classList.remove('show')},1900)}
+function go(p){
+  document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active')});
+  var el=document.getElementById('page-'+p);if(el){el.classList.add('active');el.scrollTop=0}
+  var auth=['login','register','verify'].indexOf(p)>=0;
+  var detail=p==='detail';
+  document.querySelector('.tabbar').style.display=(auth||detail)?'none':'flex';
+  document.querySelector('.status').style.display=auth?'none':'flex';
+  document.getElementById('detail-bar').classList.toggle('show',detail);
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.page===p)});
+}
+function pickCat(el){var g=el.parentElement;g.querySelectorAll('.cat').forEach(function(c){c.classList.remove('active')});el.classList.add('active')}
+function pickFilter(el){var g=el.parentElement;g.querySelectorAll('.filter').forEach(function(f){f.classList.remove('active')});el.classList.add('active')}
+function pickTab(el){var g=el.parentElement;g.querySelectorAll('.status-t').forEach(function(t){t.classList.remove('active')});el.classList.add('active')}
+function join(b){if(b.textContent.indexOf('已报名')>=0){toast('你已报名该任务');return}b.textContent='已报名';b.style.background='var(--success)';toast('报名成功！等待商家审核')}
+function sendCode(b){var n=60;b.disabled=true;var id=setInterval(function(){b.textContent=n+'s';n--;if(n<0){clearInterval(id);b.disabled=false;b.textContent='重新获取'}},1000);toast('验证码已发送（演示）')}
+function doLogin(){go('home');toast('登录成功')}
+function doRegister(){go('verify');toast('注册成功，请完成实名认证')}
+function doVerify(){go('home');toast('实名信息已提交，审核中')}
+</script>
+</body>
+</html>

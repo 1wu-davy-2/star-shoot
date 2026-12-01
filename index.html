@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星拍 StarPick · 寄拍平台三端设计</title>
+<style>
+:root{
+  --brand:#4F46C7;--brand-2:#6D5CE7;--brand-soft:#EEECFF;--accent:#E8603C;--accent-soft:#FFF0EB;
+  --success:#0E9F6E;--warn:#D97706;--danger:#DC2626;--ink:#1A1D29;--ink-2:#4A5163;--ink-3:#8A92A4;
+  --bg:#F7F7FB;--card:#fff;--line:#ECEEF4;--r:18px;--sh:0 10px 40px rgba(31,36,48,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.7}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,#5B4BD6 0%,#7B5CE7 42%,#A66BEF 100%);color:#fff;padding:64px 32px 92px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-90px;top:-120px;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero:before{content:"";position:absolute;left:-60px;bottom:-180px;width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,.05)}
+.hero-inner{max-width:1180px;margin:0 auto;position:relative;z-index:2}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:6px 13px;border-radius:20px;font-size:11px;font-weight:600}
+.hero h1{font-size:40px;margin:18px 0 12px;font-weight:800;letter-spacing:-1px;line-height:1.25}
+.hero h1 span{background:linear-gradient(90deg,#FFE9A8,#FFB3C6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:15px;opacity:.85;max-width:680px;margin:0}
+.hero-meta{display:flex;gap:34px;margin-top:30px}
+.hero-meta div b{font-size:25px;font-weight:800;display:block;line-height:1.2}
+.hero-meta div span{font-size:11px;opacity:.75}
+
+.container{max-width:1180px;margin:0 auto;padding:0 32px}
+.section{margin-top:-52px;position:relative;z-index:3}
+.section-block{padding:64px 0 0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.sec-head h2{font-size:24px;margin:0 0 5px;font-weight:800;letter-spacing:-.5px}
+.sec-head p{margin:0;color:var(--ink-3);font-size:12px}
+
+/* 系统设计入口 */
+.sys-entry{display:flex;align-items:center;gap:16px;background:linear-gradient(100deg,#222642,#323A63);color:#fff;border-radius:16px;padding:18px 22px;margin-bottom:18px;text-decoration:none;box-shadow:0 8px 24px rgba(26,29,41,.14);transition:.2s}
+.sys-entry:hover{transform:translateY(-2px)}
+.sys-ico{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.sys-entry b{font-size:16px;display:block}
+.sys-entry span{font-size:11px;opacity:.75;display:block}
+.sys-go{margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap;opacity:.95}
+
+/* 端卡片 */
+.portals{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.portal{background:#fff;border-radius:22px;box-shadow:var(--sh);overflow:hidden;transition:.25s;border:1px solid #F0F1F5;text-decoration:none;color:inherit;display:block}
+.portal:hover{transform:translateY(-6px);box-shadow:0 22px 50px rgba(108,92,231,.16)}
+.portal-top{padding:26px 26px 20px;color:#fff;position:relative;overflow:hidden}
+.portal-1{background:linear-gradient(135deg,#6C5CE7,#A66BEF)}
+.portal-2{background:linear-gradient(135deg,#FF8A5B,#FFB27A)}
+.portal-3{background:linear-gradient(135deg,#2E3355,#4E5688)}
+.portal-top:after{content:"";position:absolute;right:-40px;top:-50px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08)}
+.portal-ico{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.portal-top h3{font-size:20px;margin:0 0 4px;font-weight:800}
+.portal-top span{font-size:11px;opacity:.82}
+.portal-body{padding:20px 26px 24px}
+.portal-body p{color:var(--ink-2);font-size:12px;margin:0 0 14px}
+.pages{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.pages span{background:#F5F5FA;color:var(--ink-2);font-size:10px;padding:5px 9px;border-radius:7px}
+.enter{display:flex;align-items:center;gap:7px;color:var(--brand);font-size:13px;font-weight:700}
+
+/* 流程 */
+.flow{background:#fff;border-radius:var(--r);padding:28px;box-shadow:var(--sh);border:1px solid #F0F1F5}
+.flow-steps{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:6px}
+.flow-step{flex:1;min-width:112px;text-align:center;position:relative;padding:0 8px}
+.flow-step:after{content:"";position:absolute;top:19px;left:calc(50% + 22px);right:calc(-50% + 22px);height:2px;background:var(--line)}
+.flow-step:last-child:after{display:none}
+.flow-step i{width:38px;height:38px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;margin:0 auto 10px;position:relative;z-index:2;border:2px solid #fff;box-shadow:0 0 0 1px var(--brand-soft)}
+.flow-step:nth-child(4) i,.flow-step:nth-child(6) i{background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
+.flow-step b{font-size:11px;display:block;line-height:1.4}
+.flow-step span{font-size:9px;color:var(--ink-3);display:block;margin-top:3px}
+
+/* 设计系统 */
+.ds-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.ds-card{background:#fff;border-radius:var(--r);padding:24px;box-shadow:var(--sh);border:1px solid #F0F1F5}
+.ds-card h3{font-size:15px;margin:0 0 16px;font-weight:700}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.color b{display:block;font-size:11px;margin-top:7px}
+.color span{font-size:10px;color:var(--ink-3);font-family:monospace}
+.swatch{height:56px;border-radius:12px;border:1px solid rgba(0,0,0,.05)}
+.type-row{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.type-row:last-child{border:none}
+.type-row code{background:#F5F5FA;padding:2px 7px;border-radius:5px;font-size:10px;color:var(--brand);min-width:78px;text-align:center}
+.type-row span{color:var(--ink-2)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:none;border-radius:9px;padding:9px 15px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn.p{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff}
+.btn.o{background:var(--accent-soft);color:var(--accent)}
+.btn.g{background:#E8F8F1;color:var(--success)}
+.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.tag{display:inline-flex;font-size:10px;padding:4px 9px;border-radius:6px;font-weight:600;margin:3px 4px 3px 0}
+.tag.p{background:var(--brand-soft);color:var(--brand)}
+.tag.o{background:var(--accent-soft);color:var(--accent)}
+.tag.g{background:#E8F8F1;color:var(--success)}
+.tag.r{background:#FEF0F0;color:var(--danger)}
+
+/* 参考 */
+.refs{background:#fff;border-radius:var(--r);padding:24px;box-shadow:var(--sh);border:1px solid #F0F1F5}
+.ref{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.ref:last-child{border:none}
+.ref-ico{width:36px;height:36px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none}
+.ref-info{flex:1;min-width:0}
+.ref-info b{font-size:12px;display:block}
+.ref-info span{font-size:10px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:620px}
+.ref:hover .ref-info b{color:var(--brand)}
+
+.note{background:#FFF8E8;border:1px solid #FFE7AE;border-radius:13px;padding:14px 18px;font-size:11px;color:#8A6A20;margin-top:20px;line-height:1.7}
+footer{text-align:center;padding:44px 20px 36px;color:var(--ink-3);font-size:11px}
+@media(max-width:900px){.portals{grid-template-columns:1fr}.ds-grid{grid-template-columns:1fr}.hero h1{font-size:30px}.hero-meta{gap:20px}.container{padding:0 18px}.flow-step{min-width:100px}}
+</style>
+</head>
+<body>
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 9 5 4h14l2 5v2a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0z"/><path d="M5 13v7h14v-7"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="8" cy="18" r="2" fill="#fff"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+</svg>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="badge"><svg class="icon" style="width:13px"><use href="#i-spark"/></svg> 设计原型 + 前后端工程实现</div>
+    <h1>星拍 StarPick<br><span>寄拍平台三端设计与实现</span></h1>
+    <p>连接商家与接单者的寄拍撮合平台。商家发布拍摄任务，达人接单收货拍摄，平台担保履约与结算。已完成三端高保真原型、前后端分离系统设计，以及 Django + MariaDB 后端与 Vue3 前端的可运行工程。</p>
+    <div class="hero-meta">
+      <div><b>3</b><span>独立终端</span></div>
+      <div><b>25</b><span>设计页面</span></div>
+      <div><b>4</b><span>后端业务域</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="section">
+    <a class="sys-entry" href="system-design.html">
+      <div class="sys-ico"><svg class="icon" style="color:#fff"><use href="#i-sliders"/></svg></div>
+      <div><b>系统设计文档</b><span>前后端分离架构 · Django + MariaDB · 数据库模型 · 1-9 级规则 · 社区自动发帖 · API 规划</span></div>
+      <span class="sys-go">查看系统设计 →</span>
+    </a>
+    <div class="sys-entry" style="background:linear-gradient(100deg,#1F3A2E,#2E5545);cursor:default">
+      <div class="sys-ico"><svg class="icon" style="color:#fff"><use href="#i-shop"/></svg></div>
+      <div><b>工程实现已落地 · 本地验证通过</b><span>backend/ Django 4.2 + DRF（accounts / tasks / community / wallet）· frontend/ Vue3 + Vite · database/ 参考 DDL · docs/ API 与部署文档</span></div>
+      <span class="sys-go">Django check 0 问题 · 端到端履约跑通</span>
+    </div>
+    <div class="portals">
+      <a class="portal" href="mobile/index.html">
+        <div class="portal-top portal-1"><div class="portal-ico"><svg class="icon" style="color:#fff"><use href="#i-phone"/></svg></div><h3>接单端 · 移动端</h3><span>面向达人 / 模特 · 手机优先布局</span></div>
+        <div class="portal-body"><p>登录注册、支付宝实名、任务大厅、等级体系、社区论坛，全流程手机端友好设计。</p><div class="pages"><span>登录/注册</span><span>支付宝实名</span><span>任务大厅</span><span>任务详情</span><span>我的任务</span><span>Lv1-9 等级</span><span>社区论坛</span><span>消息钱包</span></div><div class="enter">进入接单端原型 <svg class="icon" style="width:15px"><use href="#i-right"/></svg></div></div>
+      </a>
+      <a class="portal" href="merchant/index.html">
+        <div class="portal-top portal-2"><div class="portal-ico"><svg class="icon" style="color:#fff"><use href="#i-shop"/></svg></div><h3>商家端 · 桌面端</h3><span>面向品牌 / 商家 · 工作台布局</span></div>
+        <div class="portal-body"><p>发布任务、管理报名、审核成片、跟踪寄送、结算对账，高频操作稳定高效。</p><div class="pages"><span>数据概览</span><span>发布任务</span><span>任务管理</span><span>达人管理</span><span>寄送管理</span><span>结算中心</span></div><div class="enter" style="color:var(--accent)">进入商家端原型 <svg class="icon" style="width:15px"><use href="#i-right"/></svg></div></div>
+      </a>
+      <a class="portal" href="admin/index.html">
+        <div class="portal-top portal-3"><div class="portal-ico"><svg class="icon" style="color:#fff"><use href="#i-sliders"/></svg></div><h3>管理端 · 后台</h3><span>面向平台运营 · 高密度后台</span></div>
+        <div class="portal-body"><p>商家审核、任务审核、内容风控、纠纷仲裁、资金管理与系统配置。</p><div class="pages"><span>平台总览</span><span>商家审核</span><span>达人管理</span><span>任务审核</span><span>内容审核</span><span>纠纷仲裁</span></div><div class="enter">进入管理端原型 <svg class="icon" style="width:15px"><use href="#i-right"/></svg></div></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="sec-head"><div><h2>核心业务流程</h2><p>三端围绕同一条任务状态链协作，状态实时同步</p></div></div>
+    <div class="flow">
+      <div class="flow-steps">
+        <div class="flow-step"><i>1</i><b>商家发布</b><span>平台预审</span></div>
+        <div class="flow-step"><i>2</i><b>达人报名</b><span>任务大厅</span></div>
+        <div class="flow-step"><i>3</i><b>商家派单</b><span>审核达人</span></div>
+        <div class="flow-step"><i>4</i><b>寄出样品</b><span>物流留痕</span></div>
+        <div class="flow-step"><i>5</i><b>收货拍摄</b><span>验货录像</span></div>
+        <div class="flow-step"><i>6</i><b>提交审核</b><span>成片/链接</span></div>
+        <div class="flow-step"><i>7</i><b>寄回商品</b><span>寄拍专享</span></div>
+        <div class="flow-step"><i>8</i><b>结算佣金</b><span>平台担保</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="sec-head"><div><h2>设计规范</h2><p>三端统一视觉语言，按终端职责调整信息密度</p></div></div>
+    <div class="ds-grid">
+      <div class="ds-card">
+        <h3>色彩系统</h3>
+        <div class="colors">
+          <div class="color"><div class="swatch" style="background:#4F46C7"></div><b>品牌紫</b><span>#4F46C7</span></div>
+          <div class="color"><div class="swatch" style="background:#E8603C"></div><b>佣金橙</b><span>#E8603C</span></div>
+          <div class="color"><div class="swatch" style="background:#10B981"></div><b>成功绿</b><span>#10B981</span></div>
+          <div class="color"><div class="swatch" style="background:#F59E0B"></div><b>警告黄</b><span>#F59E0B</span></div>
+          <div class="color"><div class="swatch" style="background:#EF4444"></div><b>危险红</b><span>#EF4444</span></div>
+          <div class="color"><div class="swatch" style="background:#1F2430"></div><b>正文深灰</b><span>#1F2430</span></div>
+        </div>
+        <h3 style="margin-top:24px">按钮与标签</h3>
+        <div class="btn-row"><button class="btn p">主要操作</button><button class="btn o">强调操作</button><button class="btn g">通过</button><button class="btn line">次要操作</button></div>
+        <div style="margin-top:10px"><span class="tag p">招募中</span><span class="tag o">待审核</span><span class="tag g">已完成</span><span class="tag r">已驳回</span></div>
+      </div>
+      <div class="ds-card">
+        <h3>字体层级</h3>
+        <div class="type-row"><code>22 / 800</code><span style="font-size:18px;font-weight:800">页面主标题</span></div>
+        <div class="type-row"><code>16 / 700</code><span style="font-size:15px;font-weight:700">模块标题</span></div>
+        <div class="type-row"><code>14 / 600</code><span style="font-size:13px;font-weight:600">正文强调</span></div>
+        <div class="type-row"><code>12 / 400</code><span style="font-size:12px;color:#8B93A3">辅助说明文字</span></div>
+        <h3 style="margin-top:24px">设计要点</h3>
+        <div style="font-size:12px;color:var(--ink-2);line-height:1.9">
+          · 移动端 390px 基准，白底导航 + 线性图标，去除大面积渐变与 emoji<br>
+          · 分类与筛选栏隐藏横向滚动条，避免浏览器默认滚动条暴露<br>
+          · 佣金金额统一用橙色强调，状态统一用语义色胶囊<br>
+          · 卡片圆角 10–12px，轻边框弱阴影，克制装饰<br>
+          · 桌面端侧边导航 + 内容区，信息密度高但保持留白<br>
+          · 示例数据均为演示占位，需替换为真实业务数据
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="sec-head"><div><h2>设计参考来源</h2><p>业务流程与界面参考来自以下公开网页</p></div></div>
+    <div class="refs">
+      <a class="ref" href="https://linghao100.com/a/show/10011" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>网拍寄拍 / 种草通告玩法流程深度解读 · 领浩科技</b><span>达人端与商家端的完整状态流转：报名 → 派单 → 拍摄 → 审核 → 寄回 → 结算</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+      <a class="ref" href="https://developers.weixin.qq.com/miniprogram/design/" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>微信小程序设计指南 · 微信官方</b><span>移动端导航、反馈、异常状态、触摸热区与视觉规范，指导接单端手机布局</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+      <a class="ref" href="https://baike.baidu.com/item/接寄拍/23788925" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>接寄拍 · 百度百科</b><span>寄拍与送拍的定义区别、行业规模与安全风险，用于设计平台风控与提示文案</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+      <a class="ref" href="https://www.awoyun.com/yingyong/20210331759.html" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>自助任务发布系统 · 沃云软件</b><span>任务大厅卡片式列表、筛选排序、底部五栏导航与钱包结算的界面参考</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+      <a class="ref" href="https://www.pailixiang.com/getstart/detail_ii1908000008.html" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>拍立享接单大厅 · 摄影师自由交易平台</b><span>真实接单大厅产品的任务推送与报名机制参考</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+      <a class="ref" href="https://gitee.com/jianxia84/model-pic" target="_blank"><div class="ref-ico"><svg class="icon"><use href="#i-link"/></svg></div><div class="ref-info"><b>集美寄拍 · 模特拍摄管理平台（开源）</b><span>商家发布任务、模特接单收货上传成片、状态时间线的功能结构参考</span></div><svg class="icon" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+    </div>
+    <div class="note">⚠️ 说明：品牌名「星拍 StarPick」、商家名、达人昵称、金额与统计数据均为演示占位内容，不代表真实业务；页面交互仅在本地模拟，未连接后端、支付或真实账户。<b>本次优化</b>：修复横向滚动条暴露、去除渐变与 emoji 等 AI 痕迹、新增登录注册与支付宝实名、1-9 级等级中心、社区论坛（接单完成默认发帖、所有人可见），并输出前后端分离系统设计。寄拍业务涉及资金与样品流转，正式上线前需补充风控规则、用户协议、隐私政策与支付合规审核。</div>
+  </div>
+</div>
+
+<footer>星拍 StarPick · 寄拍平台三端设计原型 · 2026-11-29</footer>
+</body>
+</html>

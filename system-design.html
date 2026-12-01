@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星拍 StarPick · 系统设计</title>
+<style>
+:root{
+  --brand:#4F46C7; --brand-2:#6D5CE7; --brand-soft:#EEECFF;
+  --accent:#E8603C; --accent-soft:#FFF0EB;
+  --success:#0E9F6E; --warn:#D97706; --danger:#DC2626;
+  --ink:#1A1D29; --ink-2:#4A5163; --ink-3:#8A92A4;
+  --bg:#F7F8FA; --card:#fff; --line:#E6E9F0; --r:12px;
+  --sh:0 2px 12px rgba(26,29,41,.05);
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.75}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* 顶部 */
+.hd{background:#fff;border-bottom:1px solid var(--line);padding:30px 0}
+.hd-in{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.hd h1{font-size:28px;margin:0 0 6px;font-weight:800;letter-spacing:-.5px}
+.hd p{margin:0;color:var(--ink-3);font-size:13px}
+.hd-meta{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 11px;font-size:11px;color:var(--ink-2);font-weight:600}
+
+/* 目录 */
+.toc{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 20px;margin:22px 0;display:flex;gap:8px;flex-wrap:wrap}
+.toc a{font-size:12px;color:var(--ink-2);text-decoration:none;padding:5px 10px;border-radius:6px;background:var(--bg)}
+.toc a:hover{background:var(--brand-soft);color:var(--brand)}
+
+/* 区块 */
+section{margin-bottom:34px}
+h2{font-size:19px;margin:0 0 6px;font-weight:800;display:flex;align-items:center;gap:10px}
+h2 i{width:26px;height:26px;border-radius:7px;background:var(--brand);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;flex:none}
+.sec-desc{color:var(--ink-3);font-size:12px;margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:22px}
+
+/* 架构图 */
+.arch{width:100%;height:auto;display:block}
+.arch-box{fill:#fff;stroke:var(--line);stroke-width:1.2}
+.arch-layer{fill:#FAFBFD;stroke:var(--line);stroke-width:1}
+.arch-t{fill:var(--ink);font-size:12px;font-weight:700}
+.arch-s{fill:var(--ink-3);font-size:10px}
+.arch-b{fill:var(--brand);}
+.arch-a{fill:var(--accent);}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:10px 12px;background:#F8F9FC;color:var(--ink-2);font-weight:700;font-size:11px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #EEF0F5;vertical-align:top}
+tr:last-child td{border-bottom:none}
+code{font-family:var(--mono);font-size:11px;background:#F2F4F8;padding:2px 6px;border-radius:4px;color:#B33A2B}
+.tag{display:inline-block;font-size:10px;padding:3px 8px;border-radius:5px;font-weight:700;white-space:nowrap}
+.tag.b{background:var(--brand-soft);color:var(--brand)}
+.tag.o{background:var(--accent-soft);color:var(--accent)}
+.tag.g{background:#E6F6EF;color:var(--success)}
+.tag.y{background:#FEF3E2;color:var(--warn)}
+.tag.r{background:#FEECEC;color:var(--danger)}
+
+/* 网格 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.mini-title{font-size:13px;font-weight:700;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:12px;border-bottom:1px dashed #EEF0F5}
+.kv:last-child{border:none}
+.kv span{color:var(--ink-3)}
+.kv b{font-weight:600;text-align:right}
+
+/* 等级 */
+.levels{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-bottom:14px}
+.lv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 5px;text-align:center}
+.lv .n{font-size:18px;font-weight:800;color:var(--brand);line-height:1.1}
+.lv .t{font-size:10px;color:var(--ink-3);margin:4px 0 6px;display:block}
+.lv .c{font-size:10px;font-weight:700;color:var(--ink-2)}
+.lv.hot{background:linear-gradient(180deg,#F3F0FF,#fff);border-color:#CFC7FF}
+
+/* API */
+.api{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #EEF0F5}
+.api:last-child{border:none}
+.m{font-family:var(--mono);font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;flex:none;min-width:48px;text-align:center}
+.m.get{background:#E6F6EF;color:var(--success)}
+.m.post{background:var(--brand-soft);color:var(--brand)}
+.m.put{background:#FEF3E2;color:var(--warn)}
+.m.del{background:#FEECEC;color:var(--danger)}
+.api div{min-width:0}
+.api code{font-size:11px;background:transparent;padding:0;color:var(--ink)}
+.api p{margin:2px 0 0;font-size:11px;color:var(--ink-3)}
+
+/* 流程 */
+.steps{display:flex;gap:0;flex-wrap:wrap}
+.step{flex:1;min-width:130px;position:relative;padding-right:18px}
+.step:after{content:"";position:absolute;top:14px;left:32px;right:8px;height:1px;background:var(--line)}
+.step:last-child:after{display:none}
+.step i{width:28px;height:28px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-style:normal;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;border:2px solid #fff;box-shadow:0 0 0 1px var(--brand-soft);margin-bottom:8px}
+.step b{font-size:12px;display:block}
+.step span{font-size:10px;color:var(--ink-3)}
+
+.note{background:#FFFAF0;border:1px solid #F5E3BF;border-radius:10px;padding:12px 16px;font-size:11px;color:#8A6416;margin-top:14px}
+footer{text-align:center;padding:26px 20px 40px;color:var(--ink-3);font-size:11px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.levels{grid-template-columns:repeat(3,1fr)}.wrap{padding:0 16px}}
+</style>
+</head>
+<body>
+
+<div class="hd"><div class="wrap hd-in">
+  <div><h1>星拍 StarPick · 系统设计</h1><p>前后端分离架构 / Django + MariaDB / 多端接入 / 接单等级 / 社区论坛</p></div>
+  <div class="hd-meta"><span class="chip">v1.0 设计稿</span><span class="chip">2026-11-29</span><span class="chip">待与客户确认</span></div>
+</div></div>
+
+<div class="wrap">
+  <nav class="toc">
+    <a href="#arch">1. 系统架构</a><a href="#stack">2. 技术选型</a><a href="#db">3. 数据库设计</a>
+    <a href="#level">4. 接单等级制度</a><a href="#community">5. 社区论坛</a><a href="#api">6. API 规划</a>
+    <a href="#pages">7. 页面清单</a><a href="#risk">8. 待确认事项</a>
+  </nav>
+
+  <!-- 架构 -->
+  <section id="arch">
+    <h2><i>1</i>系统架构（前后端分离）</h2>
+    <p class="sec-desc">一套 Django 后端服务支撑多端接入；接单端先做响应式 H5，后续可直接复用 API 开发 APP 与小程序。</p>
+    <div class="card">
+      <svg class="arch" viewBox="0 0 1100 470" xmlns="http://www.w3.org/2000/svg">
+        <!-- 接入层 -->
+        <rect class="arch-layer" x="10" y="10" width="1080" height="105" rx="10"/>
+        <text class="arch-t" x="26" y="32">接入层 · Client</text>
+        <g class="arch-box">
+          <rect x="26" y="45" width="150" height="52" rx="8"/><rect x="188" y="45" width="150" height="52" rx="8"/>
+          <rect x="350" y="45" width="150" height="52" rx="8"/><rect x="512" y="45" width="150" height="52" rx="8"/>
+          <rect x="674" y="45" width="150" height="52" rx="8"/><rect x="836" y="45" width="238" height="52" rx="8"/>
+        </g>
+        <g class="arch-t" text-anchor="middle">
+          <text x="101" y="68">接单端 H5</text><text x="263" y="68">接单端 APP</text><text x="425" y="68">微信小程序</text>
+          <text x="587" y="68">商家端 Web</text><text x="749" y="68">管理端 Web</text><text x="955" y="68">运营 / 客服后台</text>
+        </g>
+        <g class="arch-s" text-anchor="middle">
+          <text x="101" y="85">本期交付</text><text x="263" y="85">后续 · 复用同一套 API</text><text x="425" y="85">后续 · 复用同一套 API</text>
+          <text x="587" y="85">本期交付</text><text x="749" y="85">本期交付</text><text x="955" y="85">本期交付</text>
+        </g>
+
+        <!-- 网关 -->
+        <rect class="arch-box" x="340" y="137" width="420" height="42" rx="8" fill="#F3F1FF"/>
+        <text class="arch-t" x="550" y="163" text-anchor="middle">Nginx 反向代理 · HTTPS · 静态资源 · 限流</text>
+        <path d="M550 115 L550 137" stroke="#A9B0C4" stroke-width="1.5" marker-end="url(#ar)"/>
+
+        <!-- 应用层 -->
+        <rect class="arch-layer" x="10" y="201" width="1080" height="130" rx="10"/>
+        <text class="arch-t" x="26" y="223">应用层 · Django 4.2 + Django REST Framework</text>
+        <g class="arch-box">
+          <rect x="26" y="236" width="162" height="78" rx="8"/><rect x="200" y="236" width="162" height="78" rx="8"/>
+          <rect x="374" y="236" width="162" height="78" rx="8"/><rect x="548" y="236" width="162" height="78" rx="8"/>
+          <rect x="722" y="236" width="162" height="78" rx="8"/><rect x="896" y="236" width="194" height="78" rx="8"/>
+        </g>
+        <g class="arch-t" text-anchor="middle">
+          <text x="107" y="262">认证与用户</text><text x="281" y="262">任务与报名</text><text x="455" y="262">订单与履约</text>
+          <text x="629" y="262">资金与结算</text><text x="803" y="262">社区与内容</text><text x="993" y="262">通知与审核</text>
+        </g>
+        <g class="arch-s" text-anchor="middle">
+          <text x="107" y="280">手机号 / 支付宝实名</text><text x="281" y="280">发布 / 审核 / 派单</text><text x="455" y="280">状态机 / 物流</text>
+          <text x="629" y="280">佣金 / 提现</text><text x="803" y="280">发帖 / 评论 / 点赞</text><text x="993" y="280">短信 / 站内信</text>
+        </g>
+        <g class="arch-s" text-anchor="middle">
+          <text x="107" y="299">Level 1-9</text><text x="281" y="299">寄拍 / 赠拍</text><text x="455" y="299">五步流转</text>
+          <text x="629" y="299">平台担保</text><text x="803" y="299">默认同步发帖</text><text x="993" y="299">风控过滤</text>
+        </g>
+        <path d="M550 179 L550 201" stroke="#A9B0C4" stroke-width="1.5" marker-end="url(#ar)"/>
+
+        <!-- 数据层 -->
+        <rect class="arch-layer" x="10" y="353" width="1080" height="105" rx="10"/>
+        <text class="arch-t" x="26" y="375">数据层 · Data</text>
+        <g class="arch-box">
+          <rect x="26" y="388" width="248" height="54" rx="8"/><rect x="286" y="388" width="248" height="54" rx="8"/>
+          <rect x="546" y="388" width="248" height="54" rx="8"/><rect x="806" y="388" width="284" height="54" rx="8"/>
+        </g>
+        <g class="arch-t" text-anchor="middle">
+          <text x="150" y="410">MariaDB 10.11</text><text x="410" y="410">Redis</text><text x="670" y="410">对象存储 MinIO/OSS</text><text x="948" y="410">Celery 异步任务</text>
+        </g>
+        <g class="arch-s" text-anchor="middle">
+          <text x="150" y="429">主业务数据 · 事务</text><text x="410" y="429">会话 / 验证码 / 缓存</text><text x="670" y="429">商品图 / 成片 / 社区图</text><text x="948" y="429">自动发帖 / 结算 / 通知</text>
+        </g>
+        <path d="M550 331 L550 353" stroke="#A9B0C4" stroke-width="1.5" marker-end="url(#ar)"/>
+        <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#A9B0C4"/></marker></defs>
+      </svg>
+      <div class="note">前后端只通过 REST API 交互，返回统一 JSON 结构。客户端不持有数据库凭据；JWT Access Token 短时效 + Refresh Token 服务端存储。图片等资源走对象存储直传，后端只签发上传凭证。</div>
+    </div>
+  </section>
+
+  <!-- 技术栈 -->
+  <section id="stack">
+    <h2><i>2</i>技术选型</h2>
+    <p class="sec-desc">本期交付静态高保真原型；下表为后续工程化落地的建议技术栈。</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="mini-title">前端 · 多端</div>
+        <div class="kv"><span>原型阶段</span><b>原生 HTML/CSS/JS</b></div>
+        <div class="kv"><span>工程化</span><b>Vue 3 + Vite</b></div>
+        <div class="kv"><span>APP（后续）</span><b>Uni-app / Flutter</b></div>
+        <div class="kv"><span>小程序（后续）</span><b>微信小程序原生 / Taro</b></div>
+        <div class="kv"><span>状态管理</span><b>Pinia</b></div>
+      </div>
+      <div class="card">
+        <div class="mini-title">后端 · Python</div>
+        <div class="kv"><span>语言</span><b>Python 3.11</b></div>
+        <div class="kv"><span>框架</span><b>Django 4.2 + DRF</b></div>
+        <div class="kv"><span>认证</span><b>SimpleJWT + Session</b></div>
+        <div class="kv"><span>异步任务</span><b>Celery + Redis</b></div>
+        <div class="kv"><span>接口文档</span><b>drf-spectacular</b></div>
+      </div>
+      <div class="card">
+        <div class="mini-title">数据与运维</div>
+        <div class="kv"><span>主数据库</span><b>MariaDB 10.11</b></div>
+        <div class="kv"><span>缓存</span><b>Redis 7</b></div>
+        <div class="kv"><span>文件存储</span><b>MinIO / 阿里云 OSS</b></div>
+        <div class="kv"><span>部署</span><b>Nginx + Gunicorn + Docker</b></div>
+        <div class="kv"><span>监控</span><b>日志 + 健康检查端点</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据库 -->
+  <section id="db">
+    <h2><i>3</i>数据库设计（核心表）</h2>
+    <p class="sec-desc"> MariaDB 中的关键实体与字段。所有资金与实名相关字段加密存储，查询走索引。</p>
+    <div class="card">
+      <div class="table-wrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>表名</th><th>关键字段</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>user</code></td><td>id, phone(unique), password_hash, role[达人/商家/管理员], level_id, status, created_at</td><td>统一用户表，角色区分；手机号唯一</td></tr>
+          <tr><td><code>user_profile</code></td><td>user_id, nickname, avatar, gender, city, credit_score, real_name_verified</td><td>达人资料与模卡信息</td></tr>
+          <tr><td><code>alipay_account</code> <span class="tag o">新增</span></td><td>user_id, real_name, alipay_account, verified_at, status</td><td><b>支付宝真实姓名 + 支付宝账号</b>，提现前必须填写并通过校验</td></tr>
+          <tr><td><code>user_level</code> <span class="tag o">新增</span></td><td>level(1-9), name, min_orders, max_orders, benefits, commission_bonus</td><td>1-9 级配置，按累计完成接单数自动升级</td></tr>
+          <tr><td><code>merchant</code></td><td>user_id, company_name, license_no, license_image, contact, status</td><td>商家资质，需平台审核</td></tr>
+          <tr><td><code>task</code></td><td>id, merchant_id, title, category, type[寄拍/赠拍], commission, quantity, deadline, requirement, status</td><td>寄拍任务主表</td></tr>
+          <tr><td><code>task_application</code></td><td>task_id, user_id, status, applied_at, selected_at</td><td>报名记录，商家审核派单</td></tr>
+          <tr><td><code>order</code></td><td>id, task_id, user_id, status, ship_no, return_no, submitted_images, settled_at</td><td>履约订单，五步状态机</td></tr>
+          <tr><td><code>community_post</code> <span class="tag o">新增</span></td><td>id, order_id, user_id, title, content, images, category, visibility, is_auto, like_count, comment_count</td><td>社区帖子；接单完成后自动生成，默认公开</td></tr>
+          <tr><td><code>community_comment</code></td><td>post_id, user_id, content, parent_id, created_at</td><td>评论，支持楼中楼</td></tr>
+          <tr><td><code>community_like</code></td><td>post_id, user_id, created_at</td><td>点赞，联合唯一防重复</td></tr>
+          <tr><td><code>wallet / withdrawal</code></td><td>user_id, balance, frozen, amount, alipay_account, status</td><td>钱包与提现记录</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="note">订单状态机：<code>已报名 → 已派单 → 商家已发货 → 达人已拍摄 → 待审核 → 待寄回 → 已完成</code>；每次流转写入 <code>order_timeline</code> 留痕。社区自动发帖在「已完成」事件触发，通过 Celery 异步执行。</div>
+    </div>
+  </section>
+
+  <!-- 等级 -->
+  <section id="level">
+    <h2><i>4</i>接单等级制度（1-9 级）</h2>
+    <p class="sec-desc">按达人<b>累计完成订单数</b>自动升级，不改则降级。等级影响接单优先级与佣金加成。</p>
+    <div class="card">
+      <div class="levels">
+        <div class="lv"><div class="n">Lv1</div><span class="t">新人</span><div class="c">0-4 单</div></div>
+        <div class="lv"><div class="n">Lv2</div><span class="t">试用</span><div class="c">5-14 单</div></div>
+        <div class="lv"><div class="n">Lv3</div><span class="t">熟练</span><div class="c">15-29 单</div></div>
+        <div class="lv hot"><div class="n">Lv4</div><span class="t">骨干</span><div class="c">30-49 单</div></div>
+        <div class="lv hot"><div class="n">Lv5</div><span class="t">资深</span><div class="c">50-79 单</div></div>
+        <div class="lv"><div class="n">Lv6</div><span class="t">金牌</span><div class="c">80-119 单</div></div>
+        <div class="lv"><div class="n">Lv7</div><span class="t">钻石</span><div class="c">120-179 单</div></div>
+        <div class="lv"><div class="n">Lv8</div><span class="t">皇冠</span><div class="c">180-259 单</div></div>
+        <div class="lv"><div class="n">Lv9</div><span class="t">殿堂</span><div class="c">260+ 单</div></div>
+      </div>
+      <div class="table-wrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>等级</th><th>累计完成单量</th><th>接单权益</th><th>佣金加成</th></tr></thead>
+        <tbody>
+          <tr><td><b>Lv1 新人</b></td><td>0 - 4</td><td>基础报名，每日最多 3 次</td><td>—</td></tr>
+          <tr><td><b>Lv2 试用</b></td><td>5 - 14</td><td>每日报名 5 次，可接普通任务</td><td>+2%</td></tr>
+          <tr><td><b>Lv3 熟练</b></td><td>15 - 29</td><td>每日报名 8 次，开放中等佣金任务</td><td>+4%</td></tr>
+          <tr><td><b>Lv4 骨干</b></td><td>30 - 49</td><td>报名不限次，优先派单</td><td>+6%</td></tr>
+          <tr><td><b>Lv5 资深</b></td><td>50 - 79</td><td>专属任务池，优先结算</td><td>+8%</td></tr>
+          <tr><td><b>Lv6 金牌</b></td><td>80 - 119</td><td>高佣金任务优先邀约</td><td>+10%</td></tr>
+          <tr><td><b>Lv7 钻石</b></td><td>120 - 179</td><td>商家定向邀约，专属客服</td><td>+12%</td></tr>
+          <tr><td><b>Lv8 皇冠</b></td><td>180 - 259</td><td>任务内测资格，主页推荐</td><td>+15%</td></tr>
+          <tr><td><b>Lv9 殿堂</b></td><td>260+</td><td>全站最高优先级，联合活动共创</td><td>+18%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="note">等级阈值与权益为初版建议值，需与客户确认。示例用户「樱桃小丸子」累计 28 单 = Lv3 熟练。升级由订单完成事件触发，Celery 异步重算并写入 <code>user_level_snapshot</code>。</div>
+    </div>
+  </section>
+
+  <!-- 社区 -->
+  <section id="community">
+    <h2><i>5</i>社区论坛设计</h2>
+    <p class="sec-desc">接单完成后，系统<b>默认将好评图与评价同步发布到社区</b>，所有用户可见；达人也可自行发帖。</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="mini-title">自动发帖流程</div>
+        <div class="steps">
+          <div class="step"><i>1</i><b>订单完成</b><span>状态变为已完成</span></div>
+          <div class="step"><i>2</i><b>触发 Celery</b><span>读取成片与评价</span></div>
+          <div class="step"><i>3</i><b>生成帖子</b><span>默认公开可见</span></div>
+          <div class="step"><i>4</i><b>社区展示</b><span>推荐流 / 品类圈子</span></div>
+        </div>
+        <div class="note">发布内容为达人提交的好评图与文字评价；平台保留内容审核权，敏感内容进入人工复审，不公开。</div>
+      </div>
+      <div class="card">
+        <div class="mini-title">社区功能</div>
+        <div class="kv"><span>内容形态</span><b>图文帖 / 短视频帖</b></div>
+        <div class="kv"><span>频道</span><b>推荐 · 最新 · 关注 · 品类圈子</b></div>
+        <div class="kv"><span>互动</span><b>点赞 · 评论 · 收藏 · 分享</b></div>
+        <div class="kv"><span>可见范围</span><b>默认公开（所有人可看）</b></div>
+        <div class="kv"><span>用户开关</span><b>可在设置中关闭自动同步</b></div>
+        <div class="kv"><span>风控</span><b>关键词过滤 + 图片鉴黄 + 人工复审</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- API -->
+  <section id="api">
+    <h2><i>6</i>API 接口规划（RESTful）</h2>
+    <p class="sec-desc">统一前缀 <code>/api/v1/</code>，JSON 响应，JWT 鉴权。以下为关键端点。</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="mini-title">认证 / 用户 / 实名</div>
+        <div class="api"><span class="m post">POST</span><div><code>/auth/register</code><p>手机号注册，短信验证码校验</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/auth/login</code><p>手机号 + 密码 / 验证码登录</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/auth/sms/send</code><p>发送短信验证码</p></div></div>
+        <div class="api"><span class="m get">GET</span><div><code>/me</code><p>当前用户信息、等级、完成单量</p></div></div>
+        <div class="api"><span class="m put">PUT</span><div><code>/me/alipay</code><p><b>提交支付宝真实姓名与账号</b></p></div></div>
+        <div class="api"><span class="m get">GET</span><div><code>/levels</code><p>1-9 级规则与当前进度</p></div></div>
+      </div>
+      <div class="card">
+        <div class="mini-title">任务 / 订单 / 社区</div>
+        <div class="api"><span class="m get">GET</span><div><code>/tasks</code><p>任务大厅，支持分类与排序筛选</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/tasks/{id}/apply</code><p>报名接单（校验等级与每日上限）</p></div></div>
+        <div class="api"><span class="m get">GET</span><div><code>/orders</code><p>我的任务，按状态筛选</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/orders/{id}/submit</code><p>提交成片，触发审核</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/community/posts</code><p>发帖；order_id 存在则关联自动同步</p></div></div>
+        <div class="api"><span class="m get">GET</span><div><code>/community/posts</code><p>社区信息流，按频道/品类</p></div></div>
+        <div class="api"><span class="m post">POST</span><div><code>/community/posts/{id}/like</code><p>点赞 / 取消点赞</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页面清单 -->
+  <section id="pages">
+    <h2><i>7</i>页面清单</h2>
+    <p class="sec-desc">三端共 <b>25 个页面</b>，本期原型均已实现。</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="mini-title">接单端 · 10 页</div>
+        <div class="kv"><span>登录</span><b>手机号登录</b></div>
+        <div class="kv"><span>注册</span><b>手机号 + 验证码</b></div>
+        <div class="kv"><span>实名认证</span><b>支付宝姓名 / 账号</b></div>
+        <div class="kv"><span>首页</span><b>任务大厅</b></div>
+        <div class="kv"><span>任务详情</span><b>报名接单</b></div>
+        <div class="kv"><span>我的任务</span><b>进度追踪</b></div>
+        <div class="kv"><span>等级中心</span><b>Lv1-9 进度</b></div>
+        <div class="kv"><span>社区</span><b>论坛信息流</b></div>
+        <div class="kv"><span>消息 / 钱包</span><b>通知与收益</b></div>
+        <div class="kv"><span>个人中心</span><b>资料与设置</b></div>
+      </div>
+      <div class="card">
+        <div class="mini-title">商家端 · 7 页</div>
+        <div class="kv"><span>数据概览</span><b>经营看板</b></div>
+        <div class="kv"><span>发布任务</span><b>表单与预览</b></div>
+        <div class="kv"><span>任务管理</span><b>报名处理</b></div>
+        <div class="kv"><span>达人管理</span><b>等级筛选</b></div>
+        <div class="kv"><span>寄送管理</span><b>物流跟踪</b></div>
+        <div class="kv"><span>结算中心</span><b>账单与充值</b></div>
+        <div class="kv"><span>账户设置</span><b>企业资料</b></div>
+      </div>
+      <div class="card">
+        <div class="mini-title">管理端 · 8 页</div>
+        <div class="kv"><span>平台总览</span><b>经营数据</b></div>
+        <div class="kv"><span>商家审核</span><b>资质核验</b></div>
+        <div class="kv"><span>达人管理</span><b>等级 / 信用</b></div>
+        <div class="kv"><span>任务审核</span><b>内容合规</b></div>
+        <div class="kv"><span>内容审核</span><b>成片 / 社区</b></div>
+        <div class="kv"><span>纠纷仲裁</span><b>争议处理</b></div>
+        <div class="kv"><span>资金管理</span><b>流水与提现</b></div>
+        <div class="kv"><span>系统配置</span><b>规则与开关</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 风险 -->
+  <section id="risk">
+    <h2><i>8</i>待与客户确认</h2>
+    <div class="card">
+      <div class="table-wrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>事项</th><th>当前假设</th><th>需确认</th></tr></thead>
+        <tbody>
+          <tr><td>品牌名称</td><td>示例「星拍 StarPick」</td><td>客户正式品牌名与 Logo</td></tr>
+          <tr><td>等级阈值</td><td>1-9 级按 0/5/15/30/50/80/120/180/260 单划分</td><td>是否调整各档单量与佣金加成</td></tr>
+          <tr><td>支付宝实名</td><td>注册后单独填写，提现前必须完成</td><td>是否注册时强制填写；是否需要支付宝接口核验</td></tr>
+          <tr><td>社区自动发帖</td><td>默认公开，用户可在设置关闭</td><td>是否允许关闭；好评图范围与审核规则</td></tr>
+          <tr><td>短信服务</td><td>假设接入阿里云 / 腾讯云短信</td><td>客户是否已有短信签名与模板</td></tr>
+          <tr><td>支付与结算</td><td>平台担保，微信/支付宝支付</td><td>支付渠道、费率、结算周期</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+</div>
+<footer>星拍 StarPick · 系统设计 v1.0 · 2026-11-29 · 所有数据为设计示例</footer>
+</body>
+</html>

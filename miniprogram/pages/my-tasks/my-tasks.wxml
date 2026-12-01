@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="key" class="tab {{activeTab === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}" bindtap="onTabTap">{{item.label}}</view>
+  </view>
+
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载…</view>
+  <view class="state" wx:elif="{{viewState === 'empty'}}">
+    <text class="empty-icon">○</text>
+    暂无任务
+  </view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    加载失败
+    <button class="btn line" bindtap="handleRetry">重试</button>
+  </view>
+  <view class="state" wx:elif="{{!visibleOrders.length}}">该状态下暂无任务</view>
+
+  <view wx:else>
+    <view class="order-card" wx:for="{{visibleOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
+      <view class="row between">
+        <text class="order-title">{{item.title}}</text>
+        <text class="status">{{item.statusLabel}}</text>
+      </view>
+      <view class="row between meta">
+        <text>任务 #{{item.id}} · ¥{{item.commission}}</text>
+        <text wx:if="{{item.shipNo}}">单号 {{item.shipNo}}</text>
+      </view>
+      <view class="detail-hint">查看详情 ›</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,57 @@
+# 环境变量与密钥（只提交 .env.example）
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+db.sqlite3
+*.sqlite3
+
+# Node / 前端构建
+node_modules/
+dist/
+.vite/
+.vite-*/
+npm-debug.log*
+yarn-error.log*
+
+# 单元/集成测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# 临时预览与设计截图
+assets/
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本地日志
+*.log
+logs/
+
+# 测试 / 调试产物（Playwright 控制台记录与截图）
+.playwright-cli/
+**/.playwright-cli/
+.playwright-cli-*/
+*.log.*
+
+# WorkBuddy 会话数据（非项目源码）
+.workbuddy/
+
+# 小程序本地依赖与缓存（node_modules/ 已覆盖，这里额外兜底）
+miniprogram/node_modules/
+miniprogram/.vite/
+

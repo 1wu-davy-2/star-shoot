@@ -1,0 +1,33 @@
+page {
+  min-height: 100%;
+  background: #f5f7fa;
+  color: #1a1d29;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+}
+
+button {
+  border-radius: 16rpx;
+}
+
+/* 通用工具类 */
+.page { min-height: 100vh; padding-bottom: 120rpx; box-sizing: border-box; }
+.card { background: #fff; border-radius: 20rpx; padding: 26rpx; margin: 20rpx 24rpx; box-shadow: 0 2rpx 12rpx rgba(26,29,41,.04); }
+.row { display: flex; align-items: center; }
+.between { display: flex; align-items: center; justify-content: space-between; }
+.muted { color: #8a8f9c; }
+.accent { color: #f0642c; }
+.brand { color: #4f46c7; }
+.title { font-size: 32rpx; font-weight: 700; }
+.subtitle { font-size: 24rpx; color: #8a8f9c; }
+.tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: #eeecff; color: #4f46c7; }
+.tag.g { background: #e6f6ef; color: #0e9f6e; }
+.tag.gray { background: #f2f3f6; color: #636978; }
+.btn { border: none; border-radius: 14rpx; padding: 18rpx 32rpx; font-size: 28rpx; font-weight: 700; text-align: center; line-height: 1.4; }
+.btn.primary { background: #4f46c7; color: #fff; }
+.btn.line { background: #fff; border: 1rpx solid #e4e6ec; color: #4a5060; }
+.btn:disabled { opacity: .5; }
+.state { text-align: center; color: #8a8f9c; font-size: 26rpx; padding: 100rpx 40rpx; }
+.empty-icon { font-size: 72rpx; color: #c9ccd6; display: block; margin-bottom: 16rpx; }
+.divider { height: 1rpx; background: #eef0f4; margin: 18rpx 0; }
+.fixed-bottom { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1rpx solid #eef0f4; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom)); z-index: 50; }

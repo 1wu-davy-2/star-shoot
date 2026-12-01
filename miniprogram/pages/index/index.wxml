@@ -1,0 +1,64 @@
+<view class="page">
+  <!-- 品牌 + 搜索 -->
+  <view class="header">
+    <view class="row between">
+      <text class="brand-name">星拍</text>
+      <text class="header-sub">寄拍接单平台</text>
+    </view>
+    <view class="searchbar">
+      <text class="search-ico">⌕</text>
+      <input value="{{keyword}}" bindinput="onKeywordInput" bindconfirm="onSearch" placeholder="搜索任务、品类" confirm-type="search" />
+      <text class="search-btn" bindtap="onSearch">搜索</text>
+    </view>
+    <view class="notice-bar" wx:if="{{notice}}" bindtap="onNoticeTap">
+      <text class="notice-tag">公告</text>
+      <text class="notice-title">{{notice.title}}</text>
+      <text class="notice-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 品类 -->
+  <view class="cats">
+    <view class="cats-row">
+      <view wx:for="{{visibleCategories}}" wx:key="value" class="cat {{category === item.value ? 'active' : ''}}"
+        data-value="{{item.value}}" bindtap="onCategoryTap">{{item.label}}</view>
+    </view>
+    <text class="cats-toggle" bindtap="toggleCats">{{catsExpanded ? '收起' : '更多'}}</text>
+  </view>
+
+  <!-- 状态 -->
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载任务…</view>
+  <view class="state" wx:elif="{{viewState === 'empty'}}">
+    <text class="empty-icon">○</text>
+    暂无符合条件的任务
+  </view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    <text class="empty-icon">!</text>
+    加载失败，请检查网络
+    <button class="btn line retry" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <!-- 任务列表 -->
+  <view wx:else>
+    <view class="list-head">可接任务 <text class="muted">共 {{tasks.length}} 个</text></view>
+    <view class="task-card" wx:for="{{tasks}}" wx:key="id" data-id="{{item.id}}" bindtap="onTaskTap">
+      <image class="task-thumb" src="{{item.cover}}" mode="aspectFill" wx:if="{{item.cover}}" />
+      <view class="task-thumb placeholder" wx:else>📷</view>
+      <view class="task-info">
+        <text class="task-title">{{item.title}}</text>
+        <view class="task-tags">
+          <text class="tag">{{item.categoryLabel}}</text>
+          <text class="tag gray">{{item.typeLabel}}</text>
+        </view>
+        <view class="task-meta">
+          <text>{{item.applicants}}人报名</text>
+          <text>{{item.deadlineText}}</text>
+        </view>
+        <view class="task-bottom">
+          <text class="commission">¥{{item.commission}}</text>
+          <text class="apply">报名 ›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,11 @@
+.notice-card { background: #fff; border-radius: 18rpx; padding: 24rpx; margin: 16rpx 24rpx; box-shadow: 0 2rpx 10rpx rgba(26,29,41,.04); }
+.level { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 6rpx; background: #f2f3f6; color: #636978; }
+.level-important { background: #fef0f0; color: #dc2626; }
+.level-warning { background: #fff4e6; color: #d97706; }
+.pin { font-size: 20rpx; color: #f0642c; font-weight: 700; margin-left: 12rpx; }
+.time { font-size: 20rpx; color: #8a8f9c; margin-left: auto; }
+.notice-title { display: block; font-size: 30rpx; font-weight: 700; margin: 16rpx 0 10rpx; line-height: 1.5; }
+.notice-content { display: block; font-size: 25rpx; color: #636978; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.notice-content.expanded { -webkit-line-clamp: unset; }
+.expand-hint { display: block; font-size: 22rpx; color: #4f46c7; text-align: right; margin-top: 12rpx; }
+.retry { margin-top: 20rpx; font-size: 24rpx; }

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星拍 StarPick · 管理端</title>
+<style>
+:root{
+  --brand:#4F46C7;--brand-2:#6D5CE7;--brand-soft:#EEECFF;
+  --accent:#E8603C;--accent-soft:#FFF0EB;--success:#0E9F6E;--warn:#D97706;--danger:#DC2626;
+  --ink:#1A1D29;--ink-2:#4A5163;--ink-3:#8A92A4;--bg:#F7F8FA;--card:#fff;--line:#E6E9F0;
+  --r:14px;--sh:0 4px 20px rgba(31,36,48,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.wrap{display:flex;min-height:100vh}
+.sidebar{width:230px;background:#171A2B;color:#fff;flex:none;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{height:72px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:flex;align-items:center;justify-content:center}
+.logo b{font-size:17px;letter-spacing:.5px}
+.logo small{display:block;font-size:10px;opacity:.5;font-weight:400;margin-top:1px}
+.nav{flex:1;padding:18px 12px;overflow-y:auto}
+.nav-label{font-size:10px;opacity:.4;padding:0 12px;margin:14px 0 8px;letter-spacing:1px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:11px;cursor:pointer;color:rgba(255,255,255,.68);font-size:13px;font-weight:600;margin-bottom:3px;transition:.18s;position:relative}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:linear-gradient(90deg,rgba(108,92,231,.45),rgba(108,92,231,.12));color:#fff}
+.nav-item.active:before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;background:var(--brand-2);border-radius:0 3px 3px 0}
+.nav-item .pill{margin-left:auto;background:var(--accent);color:#fff;font-size:9px;padding:2px 6px;border-radius:8px}
+.side-foot{padding:14px;border-top:1px solid rgba(255,255,255,.08)}
+.side-user{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.06);border-radius:11px}
+.side-user .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4F46C7,#6D5CE7);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.side-user b{font-size:12px;display:block}
+.side-user span{font-size:10px;opacity:.55}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:20}
+.crumb{font-size:13px;color:var(--ink-3)}
+.crumb b{color:var(--ink);font-weight:700}
+.top-actions{display:flex;align-items:center;gap:12px}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);position:relative}
+.badge{position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--accent);border-radius:50%;border:1.5px solid #fff}
+.avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4F46C7,#6D5CE7);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.content{padding:26px 28px 40px;flex:1}
+.page{display:none}
+.page.active{display:block}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.page-head h1{font-size:22px;margin:0 0 5px;font-weight:800;letter-spacing:-.3px}
+.page-head p{margin:0;color:var(--ink-3);font-size:12px}
+.btn{border:none;border-radius:10px;padding:10px 16px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.18s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(79,70,199,.16)}
+.btn-ghost{background:var(--brand-soft);color:var(--brand)}
+.btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.btn-green{background:#E8F8F1;color:var(--success)}
+.btn-red{background:#FEF0F0;color:var(--danger)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid #F0F1F5}
+.pad{padding:20px}
+.muted{color:var(--ink-3)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:4px 9px;border-radius:6px;font-weight:600;white-space:nowrap}
+.tag.green{background:#E8F8F1;color:var(--success)}
+.tag.orange{background:var(--accent-soft);color:var(--accent)}
+.tag.purple{background:var(--brand-soft);color:var(--brand)}
+.tag.gray{background:#F2F3F7;color:var(--ink-2)}
+.tag.red{background:#FEF0F0;color:var(--danger)}
+
+/* 统计 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.stat{background:#fff;border-radius:var(--r);padding:18px;box-shadow:var(--sh);border:1px solid #F0F1F5;display:flex;align-items:flex-start;gap:14px}
+.stat-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.stat-ico.p{background:var(--brand-soft);color:var(--brand)}
+.stat-ico.o{background:var(--accent-soft);color:var(--accent)}
+.stat-ico.g{background:#E8F8F1;color:var(--success)}
+.stat-ico.b{background:#E9F1FF;color:#4A82F5}
+.stat label{font-size:11px;color:var(--ink-3);display:block;margin-bottom:5px}
+.stat b{font-size:25px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.stat small{font-size:10px;margin-left:6px;font-weight:700}
+.up{color:var(--success)}.down{color:var(--danger)}
+.stat .sub{font-size:10px;color:var(--ink-3);margin-top:5px;display:block}
+.grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:18px}
+.panel-title{font-size:15px;font-weight:700;margin:0 0 16px;display:flex;align-items:center;justify-content:space-between}
+.panel-title span{font-size:11px;color:var(--ink-3);font-weight:500}
+.chart{width:100%;height:210px}
+.chart-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);padding:0 8px;margin-top:6px}
+.todo{display:flex;flex-direction:column;gap:10px}
+.todo-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:.18s}
+.todo-item:hover{border-color:var(--brand);background:#FBFAFF}
+.todo-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.todo-item b{font-size:13px;display:block}
+.todo-item span{font-size:10px;color:var(--ink-3)}
+.todo-item .num{margin-left:auto;font-size:18px;font-weight:800;color:var(--brand)}
+
+/* 表格 */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:12px 14px;background:#FAFAFC;color:var(--ink-3);font-weight:600;font-size:11px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:13px 14px;border-bottom:1px solid #F3F4F8;white-space:nowrap}
+tbody tr:hover{background:#FBFAFF}
+tbody tr:last-child td{border-bottom:none}
+.cell-main{display:flex;align-items:center;gap:10px}
+.thumb{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.thumb.a{background:#E4EEFF}.thumb.b{background:#FFE9DF}.thumb.c{background:#FFE3EF}.thumb.d{background:#E4F5EA}.thumb.e{background:#EFE7FF}
+.cell-main b{font-size:12px;display:block}
+.cell-main span{font-size:10px;color:var(--ink-3)}
+.link{color:var(--brand);font-weight:600;cursor:pointer}
+.op{display:flex;gap:7px}
+.op span{font-size:11px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:6px}
+.op .ok{background:#E8F8F1;color:var(--success)}
+.op .no{background:#FEF0F0;color:var(--danger)}
+.op .vw{color:var(--brand)}
+
+/* 筛选 */
+.filterbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
+.tab{padding:7px 13px;border-radius:7px;font-size:12px;color:var(--ink-2);cursor:pointer;font-weight:600}
+.tab.active{background:var(--brand);color:#fff}
+.search{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:36px;width:220px}
+.search input{border:none;outline:none;font-size:12px;width:100%;font-family:inherit;background:transparent}
+.search .icon{color:var(--ink-3);width:15px;height:15px}
+.spacer{flex:1}
+
+/* 审核卡片 */
+.content-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.review-card{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);border:1px solid #F0F1F5}
+.review-thumb{height:130px;display:flex;align-items:center;justify-content:center;font-size:52px;position:relative}
+.review-flag{position:absolute;top:9px;left:9px;background:rgba(255,255,255,.9);border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;color:var(--ink-2)}
+.review-body{padding:12px}
+.review-body b{font-size:12px;display:block;margin-bottom:3px}
+.review-body span{font-size:10px;color:var(--ink-3);display:block}
+.review-actions{display:flex;gap:7px;margin-top:11px}
+.review-actions .btn{flex:1;justify-content:center;padding:7px;font-size:11px}
+
+/* 表单 */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:18px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:700}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;font-family:inherit;outline:none;color:var(--ink);background:#fff;transition:.18s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.field textarea{resize:vertical;min-height:76px;line-height:1.6}
+.field .hint{font-size:10px;color:var(--ink-3)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.switch-row:last-child{border:none}
+.switch-row b{font-size:12px;display:block}
+.switch-row span{font-size:10px;color:var(--ink-3)}
+.switch{width:38px;height:21px;border-radius:12px;background:#D9DCE6;position:relative;cursor:pointer;transition:.2s;flex:none}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.switch.on{background:var(--brand)}
+.switch.on:after{left:20px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;padding-top:18px;border-top:1px solid var(--line)}
+
+/* 资金 */
+.finance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.fin-card{background:#fff;border-radius:var(--r);padding:18px;box-shadow:var(--sh);border:1px solid #F0F1F5}
+.fin-card label{font-size:11px;color:var(--ink-3);display:block}
+.fin-card b{display:block;font-size:26px;font-weight:800;margin:6px 0}
+.fin-card small{font-size:10px;color:var(--ink-3)}
+
+.toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,10px);background:rgba(23,26,43,.94);color:#fff;font-size:12px;padding:11px 20px;border-radius:22px;z-index:99;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}.content-grid{grid-template-columns:repeat(2,1fr)}.finance-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.sidebar{width:64px}.logo{padding:0 16px}.logo b,.logo small,.nav-label,.nav-item span:not(.pill),.side-foot{display:none}.nav-item{justify-content:center;padding:12px}.content{padding:18px 14px}.form-grid{grid-template-columns:1fr}.content-grid{grid-template-columns:1fr}.topbar{padding:0 14px}}
+</style>
+</head>
+<body>
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 9 5 4h14l2 5v2a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0z"/><path d="M5 13v7h14v-7"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2 3 5"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M7 5H5v15h14V5h-2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14"/><path d="M4 8h16l-3 6H7z"/><path d="M4 8 2 14h4zM20 8l-2 6h4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></symbol>
+  <symbol id="i-setting" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4L10 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.5 3h4l.5-3a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.6.1-1Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1-2h6l1 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a2 2 0 0 0 2 2h2l8 5V4L7 9H5a2 2 0 0 0-2 2z"/><path d="M20 9a4 4 0 0 1 0 6"/></symbol>
+</svg>
+
+<div class="wrap">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-mark"><svg class="icon" style="color:#fff"><use href="#i-camera"/></svg></div><div><b>星拍 StarPick</b><small>平台运营管理后台</small></div></div>
+    <nav class="nav">
+      <div class="nav-label">平台运营</div>
+      <div class="nav-item active" data-page="overview" onclick="go('overview')"><svg class="icon"><use href="#i-grid"/></svg><span>平台总览</span></div>
+      <div class="nav-item" data-page="merchant" onclick="go('merchant')"><svg class="icon"><use href="#i-shop"/></svg><span>商家审核</span><i class="pill">6</i></div>
+      <div class="nav-item" data-page="users" onclick="go('users')"><svg class="icon"><use href="#i-users"/></svg><span>达人管理</span></div>
+      <div class="nav-item" data-page="tasks" onclick="go('tasks')"><svg class="icon"><use href="#i-clip"/></svg><span>任务审核</span><i class="pill">9</i></div>
+      <div class="nav-item" data-page="content" onclick="go('content')"><svg class="icon"><use href="#i-image"/></svg><span>内容审核</span><i class="pill">14</i></div>
+      <div class="nav-label">风控与资金</div>
+      <div class="nav-item" data-page="dispute" onclick="go('dispute')"><svg class="icon"><use href="#i-scale"/></svg><span>纠纷仲裁</span><i class="pill">3</i></div>
+      <div class="nav-item" data-page="finance" onclick="go('finance')"><svg class="icon"><use href="#i-wallet"/></svg><span>资金管理</span></div>
+      <div class="nav-label">系统</div>
+      <div class="nav-item" data-page="config" onclick="go('config')"><svg class="icon"><use href="#i-setting"/></svg><span>系统配置</span></div>
+    </nav>
+    <div class="side-foot">
+      <div class="side-user"><div class="av">管</div><div><b>平台管理员</b><span>超级管理员 · admin</span></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">星拍运营后台 / <b id="crumb">平台总览</b></div>
+      <div class="top-actions">
+        <div class="search"><svg class="icon"><use href="#i-search"/></svg><input placeholder="搜索商家、达人、任务编号"></div>
+        <button class="icon-btn" onclick="toast('暂无新通知（演示）')"><svg class="icon"><use href="#i-bell"/></svg><i class="badge"></i></button>
+        <div class="avatar">管</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 平台总览 -->
+      <section class="page active" id="page-overview">
+        <div class="page-head"><div><h1>平台总览</h1><p>实时掌握平台经营状况 · 数据为演示示例</p></div><button class="btn btn-outline" onclick="toast('已生成数据报表（演示）')">导出报表</button></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-ico p"><svg class="icon"><use href="#i-wallet"/></svg></div><div><label>今日交易额 GMV</label><b>¥48,620</b><small class="up">↑ 8.4%</small><span class="sub">佣金收入 ¥2,431</span></div></div>
+          <div class="stat"><div class="stat-ico o"><svg class="icon"><use href="#i-users"/></svg></div><div><label>平台总用户</label><b>12,846</b><small class="up">↑ 3.2%</small><span class="sub">今日新增 86 人</span></div></div>
+          <div class="stat"><div class="stat-ico g"><svg class="icon"><use href="#i-list"/></svg></div><div><label>进行中任务</label><b>486</b><small class="up">↑ 5.7%</small><span class="sub">今日新发 32 个</span></div></div>
+          <div class="stat"><div class="stat-ico b"><svg class="icon"><use href="#i-clock"/></svg></div><div><label>待审核事项</label><b>32</b><small class="down">需及时处理</small><span class="sub">商家6 · 任务9 · 内容14</span></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card pad">
+            <div class="panel-title">近 7 日交易额趋势 <span>单位：万元</span></div>
+            <svg class="chart" viewBox="0 0 600 210" preserveAspectRatio="none">
+              <defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4F46C7" stop-opacity=".28"/><stop offset="100%" stop-color="#4F46C7" stop-opacity="0"/></linearGradient></defs>
+              <line x1="35" y1="175" x2="590" y2="175" stroke="#ECEEF4"/>
+              <line x1="35" y1="120" x2="590" y2="120" stroke="#F3F4F8"/>
+              <line x1="35" y1="65" x2="590" y2="65" stroke="#F3F4F8"/>
+              <line x1="35" y1="20" x2="590" y2="20" stroke="#F3F4F8"/>
+              <path d="M60 140 L150 115 L240 128 L330 78 L420 92 L510 50 L575 38 L575 175 L60 175 Z" fill="url(#areaG)"/>
+              <polyline points="60,140 150,115 240,128 330,78 420,92 510,50 575,38" fill="none" stroke="#4F46C7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <g fill="#fff" stroke="#4F46C7" stroke-width="2"><circle cx="60" cy="140" r="4"/><circle cx="150" cy="115" r="4"/><circle cx="240" cy="128" r="4"/><circle cx="330" cy="78" r="4"/><circle cx="420" cy="92" r="4"/><circle cx="510" cy="50" r="4"/><circle cx="575" cy="38" r="4"/></g>
+              <g fill="#8B93A3" font-size="10"><text x="8" y="179">0</text><text x="8" y="124">2</text><text x="8" y="69">4</text><text x="8" y="24">6</text></g>
+            </svg>
+            <div class="chart-labels"><span>11/23</span><span>11/24</span><span>11/25</span><span>11/26</span><span>11/27</span><span>11/28</span><span>11/29</span></div>
+          </div>
+          <div class="card pad">
+            <div class="panel-title">审核工作台 <span>待处理</span></div>
+            <div class="todo">
+              <div class="todo-item" onclick="go('merchant')"><div class="todo-ico" style="background:var(--brand-soft);color:var(--brand)"><svg class="icon"><use href="#i-shop"/></svg></div><div><b>商家入驻审核</b><span>新商家资质待核验</span></div><div class="num">6</div></div>
+              <div class="todo-item" onclick="go('tasks')"><div class="todo-ico" style="background:#FFF0EC;color:var(--accent)"><svg class="icon"><use href="#i-clip"/></svg></div><div><b>任务发布审核</b><span>新发布任务待审核</span></div><div class="num">9</div></div>
+              <div class="todo-item" onclick="go('content')"><div class="todo-ico" style="background:#E8F8F1;color:var(--success)"><svg class="icon"><use href="#i-image"/></svg></div><div><b>成片内容审核</b><span>达人提交成片待审核</span></div><div class="num">14</div></div>
+              <div class="todo-item" onclick="go('dispute')"><div class="todo-ico" style="background:#FEF0F0;color:var(--danger)"><svg class="icon"><use href="#i-scale"/></svg></div><div><b>纠纷投诉</b><span>需平台介入处理</span></div><div class="num">3</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="pad" style="padding-bottom:0"><div class="panel-title" style="margin:0">最新任务发布 <span class="link" onclick="go('tasks')">查看全部 →</span></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>任务名称</th><th>发布商家</th><th>类型</th><th>佣金</th><th>提交时间</th><th>审核状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td><div class="cell-main"><div class="thumb a">👗</div><div><b>蓝色碎花连衣裙 · 买家秀</b><span>#JP20261129001</span></div></div></td><td>烟雨楼台服饰</td><td>寄拍</td><td>¥180</td><td>11-29 15:20</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="go('tasks')">通过</span><span class="no" onclick="toast('已驳回（演示）')">驳回</span></div></td></tr>
+              <tr><td><div class="cell-main"><div class="thumb b">💄</div><div><b>复古哑光口红套装 · 种草</b><span>#JP20261128012</span></div></div></td><td>花颜美妆</td><td>赠拍</td><td>¥260</td><td>11-28 10:05</td><td><span class="tag green">已通过</span></td><td><div class="op"><span class="vw">查看</span></div></td></tr>
+              <tr><td><div class="cell-main"><div class="thumb c">💍</div><div><b>珍珠耳环 · 平铺特写</b><span>#JP20261127008</span></div></div></td><td>初见饰品</td><td>寄拍</td><td>¥90</td><td>11-27 09:30</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="go('tasks')">通过</span><span class="no" onclick="toast('已驳回（演示）')">驳回</span></div></td></tr>
+              <tr><td><div class="cell-main"><div class="thumb e">⌚</div><div><b>轻智能运动手环 · 短视频</b><span>#JP20261125019</span></div></div></td><td>极客数码</td><td>寄拍</td><td>¥320</td><td>11-25 16:45</td><td><span class="tag red">已驳回</span></td><td><div class="op"><span class="vw">查看原因</span></div></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- 商家审核 -->
+      <section class="page" id="page-merchant">
+        <div class="page-head"><div><h1>商家审核</h1><p>核验新入驻商家的企业资质与结算信息</p></div><button class="btn btn-outline" onclick="toast('已导出待审核名单（演示）')">导出名单</button></div>
+        <div class="filterbar">
+          <div class="tabs"><div class="tab active" onclick="pickTab(this)">待审核 6</div><div class="tab" onclick="pickTab(this)">已通过</div><div class="tab" onclick="pickTab(this)">已驳回</div><div class="tab" onclick="pickTab(this)">全部</div></div>
+          <div class="spacer"></div>
+          <div class="search"><svg class="icon"><use href="#i-search"/></svg><input placeholder="搜索商家名称"></div>
+        </div>
+        <div class="card table-wrap"><table>
+          <thead><tr><th>商家名称</th><th>联系人</th><th>行业</th><th>营业执照</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main"><div class="thumb a">🏪</div><div><b>烟雨楼台服饰旗舰店</b><span>统一社会信用代码已填写</span></div></div></td><td>张小雨</td><td>服饰女装</td><td><span class="link" onclick="toast('已打开营业执照（演示）')">查看执照</span></td><td>11-29 14:20</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'商家已通过审核')">通过</span><span class="no" onclick="approve(this,'商家已驳回')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb b">💄</div><div><b>花颜美妆官方旗舰店</b><span>统一社会信用代码已填写</span></div></div></td><td>李梦</td><td>美妆护肤</td><td><span class="link" onclick="toast('已打开营业执照（演示）')">查看执照</span></td><td>11-29 11:05</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'商家已通过审核')">通过</span><span class="no" onclick="approve(this,'商家已驳回')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb c">💍</div><div><b>初见饰品工作室</b><span>个体户资质</span></div></div></td><td>陈初</td><td>饰品配件</td><td><span class="link" onclick="toast('已打开营业执照（演示）')">查看执照</span></td><td>11-28 16:40</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'商家已通过审核')">通过</span><span class="no" onclick="approve(this,'商家已驳回')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb d">👜</div><div><b>简物生活家居</b><span>统一社会信用代码已填写</span></div></div></td><td>王简</td><td>箱包配饰</td><td><span class="link" onclick="toast('已打开营业执照（演示）')">查看执照</span></td><td>11-28 09:15</td><td><span class="tag green">已通过</span></td><td><div class="op"><span class="vw">查看</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb e">⌚</div><div><b>极客数码专营店</b><span>资质材料不清晰</span></div></div></td><td>赵极</td><td>数码3C</td><td><span class="link" onclick="toast('已打开营业执照（演示）')">查看执照</span></td><td>11-27 15:30</td><td><span class="tag red">已驳回</span></td><td><div class="op"><span class="vw">查看原因</span></div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 达人管理 -->
+      <section class="page" id="page-users">
+        <div class="page-head"><div><h1>达人管理</h1><p>平台接单者账号、认证与信用管理</p></div><button class="btn btn-outline" onclick="toast('已导出达人数据（演示）')">导出数据</button></div>
+        <div class="filterbar">
+          <div class="tabs"><div class="tab active" onclick="pickTab(this)">全部达人</div><div class="tab" onclick="pickTab(this)">待实名</div><div class="tab" onclick="pickTab(this)">信用异常</div><div class="tab" onclick="pickTab(this)">已封禁</div></div>
+          <div class="spacer"></div>
+          <div class="search"><svg class="icon"><use href="#i-search"/></svg><input placeholder="搜索达人昵称/ID"></div>
+        </div>
+        <div class="card table-wrap"><table>
+          <thead><tr><th>达人</th><th>赛道</th><th>粉丝数</th><th>完成单</th><th>信用分</th><th>实名认证</th><th>账号状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main"><div class="thumb c">🍒</div><div><b>樱桃小丸子</b><span>ID: 10086</span></div></div></td><td>穿搭</td><td>1.2k</td><td>28</td><td><b style="color:var(--success)">96</b></td><td><span class="tag green">已认证</span></td><td><span class="tag green">正常</span></td><td><div class="op"><span class="vw">详情</span><span class="no" onclick="toast('已封禁账号（演示）')">封禁</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb b">🌸</div><div><b>春日桃花</b><span>ID: 10092</span></div></div></td><td>美妆</td><td>3.6k</td><td>52</td><td><b style="color:var(--success)">98</b></td><td><span class="tag green">已认证</span></td><td><span class="tag green">正常</span></td><td><div class="op"><span class="vw">详情</span><span class="no" onclick="toast('已封禁账号（演示）')">封禁</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb a">🧁</div><div><b>奶油小蛋糕</b><span>ID: 10135</span></div></div></td><td>生活方式</td><td>5.2k</td><td>76</td><td><b style="color:var(--success)">99</b></td><td><span class="tag green">已认证</span></td><td><span class="tag green">正常</span></td><td><div class="op"><span class="vw">详情</span><span class="no" onclick="toast('已封禁账号（演示）')">封禁</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb d">🍑</div><div><b>蜜桃气泡水</b><span>ID: 10188</span></div></div></td><td>穿搭</td><td>2.1k</td><td>19</td><td><b style="color:var(--warn)">72</b></td><td><span class="tag orange">待审核</span></td><td><span class="tag orange">限制接单</span></td><td><div class="op"><span class="ok" onclick="toast('已通过实名认证（演示）')">通过认证</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb e">🌿</div><div><b>薄荷绿少女</b><span>ID: 10204</span></div></div></td><td>摄影</td><td>980</td><td>34</td><td><b style="color:var(--danger)">58</b></td><td><span class="tag green">已认证</span></td><td><span class="tag red">已封禁</span></td><td><div class="op"><span class="vw">详情</span><span class="ok" onclick="toast('已解除封禁（演示）')">解封</span></div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 任务审核 -->
+      <section class="page" id="page-tasks">
+        <div class="page-head"><div><h1>任务审核</h1><p>审核商家发布的寄拍任务，确保内容合规、报酬合理</p></div></div>
+        <div class="filterbar">
+          <div class="tabs"><div class="tab active" onclick="pickTab(this)">待审核 9</div><div class="tab" onclick="pickTab(this)">已通过</div><div class="tab" onclick="pickTab(this)">已驳回</div></div>
+          <div class="spacer"></div>
+          <div class="search"><svg class="icon"><use href="#i-search"/></svg><input placeholder="搜索任务编号"></div>
+        </div>
+        <div class="card table-wrap"><table>
+          <thead><tr><th>任务信息</th><th>发布商家</th><th>类型/品类</th><th>佣金</th><th>提交时间</th><th>状态</th><th>审核操作</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main"><div class="thumb a">👗</div><div><b>蓝色碎花连衣裙 · 买家秀</b><span>#JP20261129001</span></div></div></td><td>烟雨楼台服饰</td><td>寄拍 / 服饰</td><td>¥180</td><td>11-29 15:20</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'任务审核通过')">通过</span><span class="no" onclick="approve(this,'任务已驳回')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb b">💄</div><div><b>口红小样免费送 · 高价招募</b><span>#JP20261129008</span></div></div></td><td>新锐美妆</td><td>赠拍 / 美妆</td><td>¥1,800</td><td>11-29 14:02</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'任务审核通过')">通过</span><span class="no" onclick="approve(this,'任务已驳回：佣金异常')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb c">💍</div><div><b>珍珠耳环 · 平铺特写</b><span>#JP20261127008</span></div></div></td><td>初见饰品</td><td>寄拍 / 饰品</td><td>¥90</td><td>11-27 09:30</td><td><span class="tag orange">待审核</span></td><td><div class="op"><span class="ok" onclick="approve(this,'任务审核通过')">通过</span><span class="no" onclick="approve(this,'任务已驳回')">驳回</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb d">👜</div><div><b>亚麻托特包 · 通勤搭配</b><span>#JP20261126003</span></div></div></td><td>简物生活</td><td>寄拍 / 箱包</td><td>¥150</td><td>11-26 14:10</td><td><span class="tag green">已通过</span></td><td><div class="op"><span class="vw">查看</span></div></td></tr>
+            <tr><td><div class="cell-main"><div class="thumb e">⌚</div><div><b>运动手环 · 刷单返现合作</b><span>#JP20261125019</span></div></div></td><td>极客数码</td><td>寄拍 / 数码</td><td>¥320</td><td>11-25 16:45</td><td><span class="tag red">已驳回</span></td><td><div class="op"><span class="vw">查看原因</span></div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 内容审核 -->
+      <section class="page" id="page-content">
+        <div class="page-head"><div><h1>内容审核</h1><p>审核达人提交的拍摄成片与发布链接，防范违规内容</p></div><button class="btn btn-outline" onclick="toast('已批量通过（演示）')">批量通过</button></div>
+        <div class="filterbar">
+          <div class="tabs"><div class="tab active" onclick="pickTab(this)">待审核 14</div><div class="tab" onclick="pickTab(this)">已通过</div><div class="tab" onclick="pickTab(this)">已驳回</div></div>
+          <div class="spacer"></div>
+          <div class="search"><svg class="icon"><use href="#i-search"/></svg><input placeholder="搜索任务/达人"></div>
+        </div>
+        <div class="content-grid">
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#DDE7FF,#C3D4FF)">👗<span class="review-flag">图片 ×3</span></div><div class="review-body"><b>蓝色碎花连衣裙</b><span>樱桃小丸子 · 11-29 16:20</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#FFE0EC,#FFC4DA)">💄<span class="review-flag">笔记 ×1</span></div><div class="review-body"><b>复古口红套装</b><span>春日桃花 · 11-29 15:48</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#FFF0DC,#FFD9B0)">👜<span class="review-flag">图片 ×5</span></div><div class="review-body"><b>亚麻托特包</b><span>奶油小蛋糕 · 11-29 14:30</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#E4F5EA,#C8EBD5)">🎬<span class="review-flag">视频 ×1</span></div><div class="review-body"><b>运动手环短视频</b><span>薄荷绿少女 · 11-29 12:10</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#F0E6FF,#DCC8FF)">💍<span class="review-flag">图片 ×4</span></div><div class="review-body"><b>珍珠耳环特写</b><span>烟雨楼台 · 11-29 11:22</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#E4EEF7,#C8DDF0)">👟<span class="review-flag">图片 ×2</span></div><div class="review-body"><b>复古运动鞋</b><span>蜜桃气泡水 · 11-29 10:05</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#FFE9DF,#FFCDAE)">🧴<span class="review-flag">图文 ×1</span></div><div class="review-body"><b>护手霜种草</b><span>樱花酱 · 11-28 18:40</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+          <div class="review-card"><div class="review-thumb" style="background:linear-gradient(145deg,#E8F0FA,#C8DDF0)">📱<span class="review-flag">视频 ×1</span></div><div class="review-body"><b>手机支架测评</b><span>科技小林 · 11-28 16:15</span><div class="review-actions"><button class="btn btn-green" onclick="approve(this,'内容审核通过')">通过</button><button class="btn btn-red" onclick="approve(this,'内容已驳回')">驳回</button></div></div></div>
+        </div>
+      </section>
+
+      <!-- 纠纷仲裁 -->
+      <section class="page" id="page-dispute">
+        <div class="page-head"><div><h1>纠纷仲裁</h1><p>处理商家与达人之间的佣金、样品、成片争议</p></div></div>
+        <div class="filterbar">
+          <div class="tabs"><div class="tab active" onclick="pickTab(this)">待处理 3</div><div class="tab" onclick="pickTab(this)">处理中</div><div class="tab" onclick="pickTab(this)">已结案</div></div>
+        </div>
+        <div class="card table-wrap"><table>
+          <thead><tr><th>纠纷编号</th><th>相关任务</th><th>纠纷类型</th><th>申诉方</th><th>被诉方</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><b>#DS20261129001</b></td><td>蓝色碎花连衣裙</td><td><span class="tag orange">佣金未结算</span></td><td>樱桃小丸子</td><td>烟雨楼台服饰</td><td>11-29 10:20</td><td><span class="tag orange">待处理</span></td><td><div class="op"><span class="ok" onclick="approve(this,'已介入处理')">介入</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><b>#DS20261128006</b></td><td>珍珠耳环</td><td><span class="tag purple">样品损坏</span></td><td>初见饰品</td><td>烟雨楼台</td><td>11-28 17:05</td><td><span class="tag orange">待处理</span></td><td><div class="op"><span class="ok" onclick="approve(this,'已介入处理')">介入</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><b>#DS20261127003</b></td><td>运动手环</td><td><span class="tag red">成片未交付</span></td><td>极客数码</td><td>薄荷绿少女</td><td>11-27 09:40</td><td><span class="tag orange">待处理</span></td><td><div class="op"><span class="ok" onclick="approve(this,'已介入处理')">介入</span><span class="vw">详情</span></div></td></tr>
+            <tr><td><b>#DS20261125012</b></td><td>亚麻托特包</td><td><span class="tag gray">沟通争议</span></td><td>奶油小蛋糕</td><td>简物生活</td><td>11-25 14:30</td><td><span class="tag green">已结案</span></td><td><div class="op"><span class="vw">查看结果</span></div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 资金管理 -->
+      <section class="page" id="page-finance">
+        <div class="page-head"><div><h1>资金管理</h1><p>平台资金流水、佣金收入与提现审核</p></div><button class="btn btn-outline" onclick="toast('已生成资金报表（演示）')">资金报表</button></div>
+        <div class="finance-grid">
+          <div class="fin-card"><label>平台账户余额</label><b>¥286,420.50</b><small>可用资金</small></div>
+          <div class="fin-card"><label>本月佣金收入</label><b style="color:var(--brand)">¥48,620.00</b><small>按 5% 服务费率计</small></div>
+          <div class="fin-card"><label>本月待结算</label><b style="color:var(--accent)">¥12,840.00</b><small>待支付达人佣金</small></div>
+        </div>
+        <div class="card table-wrap"><table>
+          <thead><tr><th>流水类型</th><th>说明</th><th>金额</th><th>关联方</th><th>时间</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tag green">佣金收入</span></td><td>任务「亚麻托特包」服务费</td><td style="color:var(--success)"><b>+¥7.50</b></td><td>简物生活</td><td>11-26 14:32</td><td><span class="tag green">已入账</span></td></tr>
+            <tr><td><span class="tag green">佣金收入</span></td><td>任务「口红套装」服务费</td><td style="color:var(--success)"><b>+¥13.00</b></td><td>花颜美妆</td><td>11-22 09:18</td><td><span class="tag green">已入账</span></td></tr>
+            <tr><td><span class="tag orange">佣金结算</span></td><td>达人佣金提现 · 樱桃小丸子</td><td style="color:var(--accent)"><b>-¥1,280.00</b></td><td>樱桃小丸子</td><td>11-20 20:05</td><td><span class="tag green">已打款</span></td></tr>
+            <tr><td><span class="tag purple">商家充值</span></td><td>商户充值 · 烟雨楼台服饰</td><td style="color:var(--success)"><b>+¥5,000.00</b></td><td>烟雨楼台服饰</td><td>11-20 10:05</td><td><span class="tag green">已入账</span></td></tr>
+            <tr><td><span class="tag orange">佣金结算</span></td><td>达人佣金提现 · 春日桃花</td><td style="color:var(--accent)"><b>-¥860.00</b></td><td>春日桃花</td><td>11-18 16:52</td><td><span class="tag orange">待审核</span></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- 系统配置 -->
+      <section class="page" id="page-config">
+        <div class="page-head"><div><h1>系统配置</h1><p>平台规则、费率与通知设置</p></div></div>
+        <div class="card pad" style="max-width:820px">
+          <div style="font-size:14px;font-weight:700;margin-bottom:12px">基础规则</div>
+          <div class="form-grid">
+            <div class="field"><label>平台服务费率（%）</label><input value="5"><span class="hint">向商家收取的佣金比例</span></div>
+            <div class="field"><label>任务审核时限（小时）</label><input value="24"><span class="hint">超时自动提醒审核人员</span></div>
+            <div class="field"><label>达人提现最低金额（元）</label><input value="50"></div>
+            <div class="field"><label>商家保证金（元）</label><input value="0"><span class="hint">0 表示不收取</span></div>
+          </div>
+          <div style="font-size:14px;font-weight:700;margin:8px 0 12px">功能开关</div>
+          <div class="switch-row"><div><b>开放达人自主报名</b><span>关闭后仅支持商家定向邀请</span></div><div class="switch on" onclick="toggleSwitch(this)"></div></div>
+          <div class="switch-row"><div><b>任务发布需平台预审</b><span>关闭后任务发布后直接上线</span></div><div class="switch on" onclick="toggleSwitch(this)"></div></div>
+          <div class="switch-row"><div><b>成片内容审核</b><span>达人上传成片后需平台审核</span></div><div class="switch on" onclick="toggleSwitch(this)"></div></div>
+          <div class="switch-row"><div><b>新人注册奖励</b><span>新用户完成首单奖励 ¥20</span></div><div class="switch" onclick="toggleSwitch(this)"></div></div>
+          <div class="field full" style="margin-top:18px"><label>平台公告</label><textarea>欢迎使用星拍寄拍平台！请勿向陌生人转账，平台不会以任何名义收取押金或培训费。</textarea></div>
+          <div class="form-actions"><button class="btn btn-primary" onclick="toast('配置已保存（演示）')">保存配置</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var toastTimer;
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2000)}
+function go(page){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.toggle('active',n.dataset.page===page)});
+  var names={overview:'平台总览',merchant:'商家审核',users:'达人管理',tasks:'任务审核',content:'内容审核',dispute:'纠纷仲裁',finance:'资金管理',config:'系统配置'};
+  document.getElementById('crumb').textContent=names[page]||'';
+  window.scrollTo(0,0);
+}
+function pickTab(el){var group=el.parentElement;group.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});el.classList.add('active')}
+function toggleSwitch(el){el.classList.toggle('on');toast(el.classList.contains('on')?'已开启':'已关闭')}
+function approve(el,msg){
+  toast(msg);
+  var row=el.closest('tr');
+  if(row){var st=row.querySelector('.tag');if(st){st.className='tag green';st.textContent='已处理'}}
+  el.parentElement.innerHTML='<span class="tag green">已处理</span>';
+}
+</script>
+</body>
+</html>

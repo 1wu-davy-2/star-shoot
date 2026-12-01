@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载…</view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    加载失败
+    <button class="btn line" bindtap="handleRetry">重试</button>
+  </view>
+  <block wx:elif="{{task}}">
+    <view class="card">
+      <view class="row between">
+        <text class="title">{{task.title}}</text>
+        <text class="commission">¥{{task.commission}}</text>
+      </view>
+      <view class="tags">
+        <text class="tag">{{categoryLabel}}</text>
+        <text class="tag gray">{{typeLabel}}</text>
+        <text class="tag gray" wx:if="{{task.image_count}}">实拍 {{task.image_count}} 张</text>
+      </view>
+      <view class="meta">
+        <text>{{task.applicant_count}} 人报名</text>
+        <text>剩余 {{task.remaining_quantity}} 个名额</text>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{task.image_urls && task.image_urls.length}}">
+      <text class="section-title">任务图片</text>
+      <view class="img-grid">
+        <image wx:for="{{task.image_urls}}" wx:key="*this" src="{{item}}" mode="aspectFill"
+          data-url="{{item}}" bindtap="onPreviewImage" />
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">任务要求</text>
+      <text class="req-text">{{task.requirement || '按商家要求完成拍摄'}}</text>
+    </view>
+
+    <view class="card" wx:if="{{task.reference_images.length || task.reference_links.length || requireVideo}}">
+      <text class="section-title">拍摄交付要求</text>
+      <view class="rule-row">
+        <text>最少返图 <text class="accent">{{minPhotos}}</text> 张</text>
+        <text class="{{requireVideo ? 'need' : ''}}">{{requireVideo ? '需要视频' : '不要求视频'}}</text>
+      </view>
+      <block wx:if="{{task.reference_images.length}}">
+        <text class="sub-title">商家参考样式</text>
+        <view class="img-grid">
+          <image wx:for="{{task.reference_images}}" wx:key="id" src="{{item.url}}" mode="aspectFill"
+            data-url="{{item.url}}" bindtap="onPreviewImage" />
+        </view>
+      </block>
+      <block wx:if="{{task.reference_links.length}}">
+        <text class="sub-title">参考链接</text>
+        <view class="link-row" wx:for="{{task.reference_links}}" wx:key="url">
+          <text class="link-name">{{item.platform}}</text>
+          <text class="link-copy" data-url="{{item.url}}" bindtap="onCopyLink">复制链接</text>
+        </view>
+      </block>
+    </view>
+
+    <view class="fixed-bottom">
+      <button class="btn primary" bindtap="onApply">立即报名</button>
+    </view>
+  </block>
+</view>

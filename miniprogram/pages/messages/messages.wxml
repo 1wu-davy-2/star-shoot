@@ -1,0 +1,27 @@
+<view class="page">
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载…</view>
+  <view class="state" wx:elif="{{viewState === 'empty'}}">
+    <text class="empty-icon">○</text>
+    暂无沟通记录
+    <text class="sub">报名任务后可与商家沟通</text>
+  </view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    加载失败
+    <button class="btn line" bindtap="handleRetry">重试</button>
+  </view>
+  <view wx:else>
+    <view class="conv" wx:for="{{conversations}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.peerName}}" bindtap="onChatTap">
+      <view class="avatar">{{item.initial}}</view>
+      <view class="conv-info">
+        <view class="row between">
+          <text class="peer-name">{{item.peerName}}</text>
+          <text class="time">{{item.timeText}}</text>
+        </view>
+        <view class="row between">
+          <text class="last-msg">{{item.lastMessage}}</text>
+          <text class="unread" wx:if="{{item.unread > 0}}">{{item.unread}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,13 @@
+.tabs {
+  display: flex; background: #fff; padding: 0 16rpx;
+  border-bottom: 1rpx solid #eef0f4; position: sticky; top: 0; z-index: 10;
+  overflow-x: auto;
+}
+.tab { flex: none; font-size: 24rpx; color: #8a8f9c; padding: 24rpx 16rpx; border-bottom: 4rpx solid transparent; }
+.tab.active { color: #4f46c7; border-color: #4f46c7; font-weight: 700; }
+.order-card { background: #fff; border-radius: 18rpx; padding: 24rpx; margin: 18rpx 24rpx; box-shadow: 0 2rpx 10rpx rgba(26,29,41,.04); }
+.order-title { font-size: 28rpx; font-weight: 700; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status { font-size: 22rpx; color: #4f46c7; background: #eeecff; padding: 5rpx 12rpx; border-radius: 8rpx; flex: none; margin-left: 12rpx; }
+.meta { font-size: 22rpx; color: #8a8f9c; margin-top: 14rpx; }
+.detail-hint { text-align: right; font-size: 22rpx; color: #4f46c7; margin-top: 14rpx; padding-top: 14rpx; border-top: 1rpx solid #eef0f4; }
+.retry { margin-top: 20rpx; font-size: 24rpx; }

@@ -1,0 +1,30 @@
+# 环境与密钥
+.env
+.env.*
+!.env.example
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 本地数据库
+db.sqlite3
+
+# 虚拟环境
+venv/
+.venv/
+
+# 分发/构建产物
+build/
+dist/
+*.egg-info/
+
+# Celery / 运行产物
+celerybeat-schedule
+celerybeat.pid
+
+# IDE
+.idea/
+.vscode/

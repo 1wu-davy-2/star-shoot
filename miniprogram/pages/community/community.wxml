@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="channels">
+    <view wx:for="{{channels}}" wx:key="key" class="channel {{activeChannel === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}" bindtap="onChannelTap">{{item.label}}</view>
+  </view>
+
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载…</view>
+  <view class="state" wx:elif="{{viewState === 'empty'}}">
+    <text class="empty-icon">○</text>
+    暂无帖子
+  </view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    加载失败
+    <button class="btn line" bindtap="handleRetry">重试</button>
+  </view>
+  <view wx:else>
+    <view class="post-card" wx:for="{{posts}}" wx:key="id">
+      <view class="row between">
+        <text class="author">{{item.author}}</text>
+        <text class="time">{{item.timeText}}</text>
+      </view>
+      <text class="post-title" wx:if="{{item.title}}">{{item.title}}</text>
+      <text class="post-content">{{item.content}}</text>
+      <view class="post-meta">
+        <text>♡ {{item.likeCount}}</text>
+        <text>💬 {{item.commentCount}}</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,96 @@
+<view class="page">
+  <view class="state" wx:if="{{viewState === 'loading'}}">正在加载…</view>
+  <view class="state" wx:elif="{{viewState === 'error'}}">
+    加载失败
+    <button class="btn line" bindtap="handleRetry">重试</button>
+  </view>
+  <block wx:elif="{{order}}">
+    <!-- 任务概要 -->
+    <view class="card">
+      <view class="row between">
+        <text class="title">{{order.task.title}}</text>
+        <text class="status">{{statusLabel}}</text>
+      </view>
+      <view class="commission">佣金 ¥{{order.task.commission}}</view>
+    </view>
+
+    <!-- 进度 -->
+    <view class="card">
+      <text class="section-title">订单进度</text>
+      <view class="steps">
+        <view class="step {{step > 1 ? 'done' : ''}} {{step === 1 ? 'now' : ''}}"><text class="dot">1</text><text>报名</text></view>
+        <view class="step {{step > 2 ? 'done' : ''}} {{step === 2 ? 'now' : ''}}"><text class="dot">2</text><text>收货</text></view>
+        <view class="step {{step > 3 ? 'done' : ''}} {{step === 3 ? 'now' : ''}}"><text class="dot">3</text><text>拍摄</text></view>
+        <view class="step {{step > 4 ? 'done' : ''}} {{step === 4 ? 'now' : ''}}"><text class="dot">4</text><text>审核</text></view>
+        <view class="step {{step >= 5 ? 'done' : ''}}"><text class="dot">5</text><text>完成</text></view>
+      </view>
+    </view>
+
+    <!-- 物流 -->
+    <view class="card" wx:if="{{order.ship_no}}">
+      <text class="section-title">样品物流</text>
+      <view class="kv"><text>快递公司</text><text>{{order.ship_company || '—'}}</text></view>
+      <view class="kv"><text>发货单号</text><text>{{order.ship_no}}</text></view>
+    </view>
+
+    <!-- 拍摄要求 -->
+    <view class="card">
+      <text class="section-title">拍摄要求</text>
+      <text class="req-text">{{requirement}}</text>
+      <view class="rule-row">
+        <text>最少返图 <text class="accent">{{minPhotos}}</text> 张</text>
+        <text class="{{requireVideo ? 'need' : ''}}">{{requireVideo ? '需要视频' : '不要求视频'}}</text>
+      </view>
+      <block wx:if="{{referenceImages.length}}">
+        <text class="sub-title">商家参考样式</text>
+        <view class="img-grid">
+          <image wx:for="{{referenceImages}}" wx:key="url" src="{{item.url}}" mode="aspectFill"
+            data-url="{{item.url}}" bindtap="onPreview" />
+        </view>
+      </block>
+      <block wx:if="{{referenceLinks.length}}">
+        <text class="sub-title">参考链接</text>
+        <view class="link-row" wx:for="{{referenceLinks}}" wx:key="url">
+          <text class="link-name">{{item.platform}}</text>
+          <text class="link-copy" data-url="{{item.url}}" bindtap="onCopyLink">复制链接</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 我的成片 -->
+    <view class="card">
+      <view class="row between">
+        <text class="section-title">我的成片</text>
+        <text class="counter">{{photoCount}}/{{minPhotos}} 张</text>
+      </view>
+      <button class="btn primary start" wx:if="{{canStart}}" bindtap="onStartShooting">开始拍摄</button>
+      <block wx:if="{{canUpload}}">
+        <view class="upload" bindtap="onChooseMedia">
+          <text class="upload-ico">＋</text>
+          <text>上传测评图 / 视频</text>
+        </view>
+        <view class="asset-grid">
+          <view class="asset" wx:for="{{assets}}" wx:key="id">
+            <image wx:if="{{item.type !== 'video'}}" src="{{item.url}}" mode="aspectFill" data-url="{{item.url}}" bindtap="onPreview" />
+            <video wx:else src="{{item.url}}" controls></video>
+            <text class="del" data-index="{{index}}" bindtap="onRemoveAsset">×</text>
+          </view>
+        </view>
+        <button class="btn primary submit" wx:if="{{order.status === 'shooting'}}" disabled="{{!canSubmit}}" bindtap="onSubmit">提交成片</button>
+        <text class="hint" wx:if="{{photoCount < minPhotos}}">还差 {{minPhotos - photoCount}} 张图片</text>
+        <text class="hint" wx:elif="{{requireVideo && videoCount === 0}}">该任务要求上传视频</text>
+      </block>
+      <view class="done-note" wx:if="{{order.status === 'submitted'}}">✓ 成片已提交，等待商家审核</view>
+    </view>
+
+    <!-- 寄回 -->
+    <view class="card" wx:if="{{order.status === 'submitted' || order.status === 'returning'}}">
+      <text class="section-title">寄回样品</text>
+      <view class="done-note" wx:if="{{order.return_no}}">✓ 已寄回：{{order.return_no}}</view>
+      <view class="return-row" wx:else>
+        <input value="{{returnNo}}" bindinput="onReturnNoInput" placeholder="填写寄回快递单号" />
+        <button class="btn primary" bindtap="onReturn">确认寄回</button>
+      </view>
+    </view>
+  </block>
+</view>

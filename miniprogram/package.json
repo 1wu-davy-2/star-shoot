@@ -1,0 +1,9 @@
+{
+  "name": "starpick-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星拍 StarPick 寄拍平台微信小程序",
+  "dependencies": {
+    "@tencent-ai/workbuddy-analytics": "^0.1.1"
+  }
+}

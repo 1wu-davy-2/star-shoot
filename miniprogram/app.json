@@ -1,0 +1,38 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/task-detail/task-detail",
+    "pages/my-tasks/my-tasks",
+    "pages/order-detail/order-detail",
+    "pages/messages/messages",
+    "pages/chat/chat",
+    "pages/profile/profile",
+    "pages/login/login",
+    "pages/notices/notices",
+    "pages/community/community"
+  ],
+  "window": {
+    "navigationBarTitleText": "星拍 StarPick",
+    "navigationBarBackgroundColor": "#4F46C7",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "color": "#8A8F9C",
+    "selectedColor": "#4F46C7",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/my-tasks/my-tasks", "text": "任务" },
+      { "pagePath": "pages/messages/messages", "text": "消息" },
+      { "pagePath": "pages/community/community", "text": "社区" },
+      { "pagePath": "pages/profile/profile", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

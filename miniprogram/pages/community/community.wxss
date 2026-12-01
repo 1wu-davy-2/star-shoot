@@ -1,0 +1,10 @@
+.channels { display: flex; background: #fff; padding: 0 16rpx; border-bottom: 1rpx solid #eef0f4; position: sticky; top: 0; z-index: 10; }
+.channel { flex: none; font-size: 26rpx; color: #8a8f9c; padding: 24rpx 20rpx; border-bottom: 4rpx solid transparent; }
+.channel.active { color: #4f46c7; border-color: #4f46c7; font-weight: 700; }
+.post-card { background: #fff; border-radius: 18rpx; padding: 24rpx; margin: 16rpx 24rpx; box-shadow: 0 2rpx 10rpx rgba(26,29,41,.04); }
+.author { font-size: 24rpx; font-weight: 700; color: #4f46c7; }
+.time { font-size: 20rpx; color: #8a8f9c; }
+.post-title { display: block; font-size: 28rpx; font-weight: 700; margin: 14rpx 0 8rpx; line-height: 1.5; }
+.post-content { display: block; font-size: 25rpx; color: #636978; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.post-meta { display: flex; gap: 28rpx; font-size: 22rpx; color: #8a8f9c; margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid #eef0f4; }
+.retry { margin-top: 20rpx; font-size: 24rpx; }

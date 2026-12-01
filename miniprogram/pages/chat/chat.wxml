@@ -1,0 +1,15 @@
+<view class="chat-page">
+  <scroll-view class="msg-area" scroll-y scroll-into-view="{{scrollToMessage}}" enhanced>
+    <view class="state" wx:if="{{!messages.length}}">暂无消息，打个招呼吧～</view>
+    <view wx:for="{{messages}}" wx:key="id" id="msg-{{index}}" class="bubble-row {{item.mine ? 'mine' : ''}}">
+      <view class="bubble">
+        <text class="bubble-text">{{item.content}}</text>
+        <text class="bubble-time">{{item.timeText}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="composer">
+    <input value="{{draft}}" bindinput="onDraftInput" bindconfirm="onSend" placeholder="输入消息…" confirm-type="send" />
+    <button class="btn primary" bindtap="onSend">发送</button>
+  </view>
+</view>

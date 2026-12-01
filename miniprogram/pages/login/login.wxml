@@ -1,0 +1,19 @@
+<view class="login-page">
+  <view class="brand-block">
+    <text class="brand-logo">星拍</text>
+    <text class="brand-desc">寄拍接单平台 · 让每一次拍摄都有价值</text>
+  </view>
+  <view class="form-card">
+    <text class="form-title">账号登录</text>
+    <view class="field">
+      <text class="label">手机号</text>
+      <input type="number" maxlength="11" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入手机号" />
+    </view>
+    <view class="field">
+      <text class="label">密码</text>
+      <input password value="{{password}}" bindinput="onPasswordInput" placeholder="请输入密码" />
+    </view>
+    <button class="btn primary login-btn" loading="{{loading}}" bindtap="onLogin">登录</button>
+    <text class="tip">演示账号：13800138000 / Demo@123456</text>
+  </view>
+</view>

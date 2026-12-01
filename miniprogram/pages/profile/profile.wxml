@@ -1,0 +1,33 @@
+<view class="page">
+  <!-- 用户卡片 -->
+  <view class="hero">
+    <view class="avatar">{{avatarInitial}}</view>
+    <view class="hero-info">
+      <text class="nickname">{{nickname}}</text>
+      <text class="sub" wx:if="{{loggedIn}}">{{phone}} · {{verified ? '已实名' : '未实名'}}</text>
+      <text class="sub" wx:else>登录后查看资料与任务</text>
+    </view>
+    <text class="login-btn" wx:if="{{!loggedIn}}" bindtap="onLoginTap">登录 ›</text>
+  </view>
+
+  <!-- 资料完成度 -->
+  <view class="card" wx:if="{{loggedIn}}">
+    <view class="row between">
+      <text class="section-title">资料完成度</text>
+      <text class="brand">{{completion}}%</text>
+    </view>
+    <view class="progress"><view class="progress-fill" style="width:{{completion}}%"></view></view>
+    <text class="sub" wx:if="{{missingLabels.length}}">待完善：{{missingLabels}}（完善后才能报名接单）</text>
+    <text class="sub" wx:else>资料已完善，可以开始接单啦</text>
+  </view>
+
+  <!-- 菜单 -->
+  <view class="card menu" wx:for="{{menuGroups}}" wx:key="key" wx:for-item="group">
+    <view class="menu-item" wx:for="{{group.items}}" wx:key="key" data-path="{{item.path}}" bindtap="onMenuTap">
+      <text>{{item.text}}</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <button class="btn line logout" wx:if="{{loggedIn}}" bindtap="onLogout">退出登录</button>
+</view>

@@ -1,0 +1,13 @@
+.chat-page { display: flex; flex-direction: column; height: 100vh; }
+.msg-area { flex: 1; padding: 24rpx; box-sizing: border-box; }
+.bubble-row { display: flex; margin-bottom: 20rpx; }
+.bubble-row.mine { justify-content: flex-end; }
+.bubble { max-width: 76%; background: #fff; border-radius: 8rpx 20rpx 20rpx 20rpx; padding: 18rpx 22rpx; box-shadow: 0 2rpx 8rpx rgba(26,29,41,.04); }
+.bubble-text { font-size: 28rpx; line-height: 1.6; word-break: break-all; }
+.bubble-time { display: block; font-size: 20rpx; color: #8a8f9c; margin-top: 8rpx; text-align: right; }
+.bubble-row.mine .bubble { background: #4f46c7; border-radius: 20rpx 8rpx 20rpx 20rpx; }
+.bubble-row.mine .bubble-text { color: #fff; }
+.bubble-row.mine .bubble-time { color: rgba(255,255,255,.75); }
+.composer { display: flex; gap: 16rpx; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom)); background: #fff; border-top: 1rpx solid #eef0f4; }
+.composer input { flex: 1; border: 1rpx solid #e4e6ec; border-radius: 999rpx; padding: 16rpx 24rpx; font-size: 26rpx; }
+.composer .btn { font-size: 26rpx; padding: 0 32rpx; }

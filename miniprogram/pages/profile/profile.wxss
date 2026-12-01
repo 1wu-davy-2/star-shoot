@@ -1,0 +1,14 @@
+.hero { background: linear-gradient(140deg, #4f46c7, #6d64e8); padding: 48rpx 32rpx; display: flex; align-items: center; gap: 22rpx; }
+.avatar { width: 104rpx; height: 104rpx; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 44rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.hero-info { flex: 1; min-width: 0; }
+.nickname { font-size: 34rpx; font-weight: 800; color: #fff; display: block; }
+.hero .sub { color: rgba(255,255,255,.8); font-size: 22rpx; margin-top: 8rpx; display: block; }
+.login-btn { color: #fff; font-size: 26rpx; font-weight: 700; }
+.section-title { font-size: 28rpx; font-weight: 700; }
+.progress { height: 14rpx; background: #eff0f4; border-radius: 999rpx; overflow: hidden; margin: 16rpx 0 12rpx; }
+.progress-fill { height: 100%; background: #4f46c7; border-radius: 999rpx; }
+.menu { padding: 0 26rpx; }
+.menu-item { display: flex; align-items: center; justify-content: space-between; padding: 26rpx 0; border-bottom: 1rpx solid #eef0f4; font-size: 28rpx; }
+.menu-item:last-child { border-bottom: none; }
+.arrow { color: #8a8f9c; font-size: 32rpx; }
+.logout { margin: 30rpx 24rpx; font-size: 26rpx; }
