@@ -1,6 +1,10 @@
-"""用户域业务服务：短信验证码、等级重算。"""
+"""用户域业务服务：短信/邮箱验证码、等级重算。"""
+
+import secrets
 
 from django.conf import settings
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db import transaction
 import redis
 
@@ -9,6 +13,10 @@ from .models import User, UserLevelSnapshot
 
 # 验证码有效期（秒）
 SMS_CODE_TTL = 300
+# 邮箱验证码与短信共用 TTL / 同一套存储与校验机制。
+EMAIL_CODE_TTL = SMS_CODE_TTL
+# 同一邮箱两次发送的最小间隔（秒），防止刷接口。
+EMAIL_CODE_COOLDOWN = 60
 # 演示用固定验证码；生产环境改为调用短信网关生成随机码。
 DEMO_SMS_CODE = '888888'
 
@@ -21,12 +29,70 @@ def _get_redis():
     if _redis_client is None:
         _redis_client = redis.Redis.from_url(
             settings.REDIS_URL, decode_responses=True,
+            socket_connect_timeout=0.5, socket_timeout=0.5,
         )
     return _redis_client
 
 
+def _redis_or_none():
+    """Redis 可用时返回客户端；本地调试未起 Redis 时回退到 Django 缓存。"""
+    try:
+        client = _get_redis()
+        client.ping()
+        return client
+    except Exception:  # pragma: no cover - 依赖不可用时的降级路径
+        return None
+
+
+def _store_code(key, code, ttl):
+    client = _redis_or_none()
+    if client is not None:
+        try:
+            client.set(key, code, ex=ttl)
+            return
+        except Exception:  # pragma: no cover
+            pass
+    cache.set(key, code, ttl)
+
+
+def _load_code(key):
+    client = _redis_or_none()
+    if client is not None:
+        try:
+            return client.get(key)
+        except Exception:  # pragma: no cover
+            pass
+    return cache.get(key)
+
+
+def _drop_code(key):
+    client = _redis_or_none()
+    if client is not None:
+        try:
+            client.delete(key)
+        except Exception:  # pragma: no cover
+            pass
+    cache.delete(key)
+
+
+class CodeRateLimited(Exception):
+    """发送过于频繁；retry_after 为建议重试间隔（秒）。"""
+
+    def __init__(self, retry_after):
+        super().__init__('验证码发送过于频繁')
+        self.retry_after = retry_after
+
+
 def _sms_key(phone):
     return f'sms:code:{phone}'
+
+
+def _email_key(email):
+    return f'email:code:{email}'
+
+
+def _email_cooldown_key(email):
+    return f'email:code:cd:{email}'
 
 
 def send_sms_code(phone):
@@ -36,7 +102,7 @@ def send_sms_code(phone):
     注意：不要把完整手机号写进日志。
     """
     code = DEMO_SMS_CODE
-    _get_redis().set(_sms_key(phone), code, ex=SMS_CODE_TTL)
+    _store_code(_sms_key(phone), code, SMS_CODE_TTL)
     # 生产环境在此调用短信网关；演示环境返回 code 供前端展示。
     return code
 
@@ -45,11 +111,46 @@ def verify_sms_code(phone, code):
     """校验验证码（一次性），成功返回 True，失败返回 False。"""
     if not code:
         return False
-    cached = _get_redis().get(_sms_key(phone))
+    cached = _load_code(_sms_key(phone))
     if not cached or str(cached) != str(code):
         return False
     # 校验成功后立即失效，防止重放。
-    _get_redis().delete(_sms_key(phone))
+    _drop_code(_sms_key(phone))
+    return True
+
+
+def send_email_code(email):
+    """发送邮箱验证码：与短信共用 TTL / 一次性校验，标识换成邮箱。
+
+    同一邮箱 60 秒内只允许发送一次；DEBUG 下不真正投递邮件，
+    由接口把验证码回传给前端便于联调。
+    """
+    if not cache.add(_email_cooldown_key(email), '1', timeout=EMAIL_CODE_COOLDOWN):
+        raise CodeRateLimited(EMAIL_CODE_COOLDOWN)
+
+    code = f'{secrets.randbelow(10 ** 6):06d}'
+    _store_code(_email_key(email), code, EMAIL_CODE_TTL)
+
+    if not settings.DEBUG:
+        # 生产环境走邮件网关；失败不阻断接口，交由前端提示重试。
+        send_mail(
+            '【星拍】注册验证码',
+            f'你的注册验证码是 {code}，{EMAIL_CODE_TTL // 60} 分钟内有效。如非本人操作请忽略。',
+            None,
+            [email],
+            fail_silently=True,
+        )
+    return code
+
+
+def verify_email_code(email, code):
+    """校验邮箱验证码（一次性），成功返回 True，失败返回 False。"""
+    if not code:
+        return False
+    cached = _load_code(_email_key(email))
+    if not cached or str(cached) != str(code):
+        return False
+    _drop_code(_email_key(email))
     return True
 
 

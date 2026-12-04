@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import NoticeAdminView from './NoticeAdminView.vue'
 import AuditLogView from './AuditLogView.vue'
 import TaskReviewView from './TaskReviewView.vue'
+import WithdrawalAdminView from './WithdrawalAdminView.vue'
 
 const router = useRouter()
 
@@ -15,6 +16,8 @@ const MENUS = {
   overview: { title: '平台总览', group: '运营中心' },
   notices: { title: '公告管理', group: '运营中心' },
   logs: { title: '修改日志', group: '运营中心' },
+  tasks: { title: '任务审核', group: '运营中心' },
+  withdrawals: { title: '资金管理', group: '运营支撑' },
 }
 
 const activeMenu = ref('overview')
@@ -72,7 +75,7 @@ function toast(message) {
         <div class="side-nav-item" :class="{ active: activeMenu === 'notices' }" @click="switchMenu('notices')"><svg class="icon"><use href="#i-bell" /></svg>公告管理</div>
         <div class="side-nav-item" :class="{ active: activeMenu === 'logs' }" @click="switchMenu('logs')"><svg class="icon"><use href="#i-clock" /></svg>修改日志</div>
         <div class="side-nav-item" @click="toast('纠纷仲裁（演示）')"><svg class="icon"><use href="#i-help" /></svg>纠纷仲裁</div>
-        <div class="side-nav-item" @click="toast('资金管理（演示）')"><svg class="icon"><use href="#i-wallet" /></svg>资金管理</div>
+        <div class="side-nav-item" :class="{ active: activeMenu === 'withdrawals' }" @click="switchMenu('withdrawals')"><svg class="icon"><use href="#i-wallet" /></svg>资金管理</div>
         <div class="side-nav-item" @click="toast('系统配置（演示）')"><svg class="icon"><use href="#i-setting" /></svg>系统配置</div>
       </div>
       <div class="side-foot">
@@ -145,6 +148,7 @@ function toast(message) {
         <NoticeAdminView v-else-if="activeMenu === 'notices'" />
         <AuditLogView v-else-if="activeMenu === 'logs'" />
         <TaskReviewView v-else-if="activeMenu === 'tasks'" />
+        <WithdrawalAdminView v-else-if="activeMenu === 'withdrawals'" />
       </div>
     </main>
   </div>

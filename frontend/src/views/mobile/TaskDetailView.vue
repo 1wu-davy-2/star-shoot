@@ -12,6 +12,8 @@ const router = useRouter()
 const taskId = route.params.id
 const applied = ref(false)
 const applying = ref(false)
+// 联系商家防重复点击（获取会话接口幂等性由后端保证，这里只挡连点）
+const contacting = ref(false)
 
 // 真实任务详情（失败时模板回落到静态演示文案，保证页面仍可看）
 const task = ref(null)
@@ -39,6 +41,8 @@ onMounted(async () => {
     const data = await tasksApi.getTaskDetail(taskId)
     task.value = data || null
     activeImage.value = data?.cover_url || ''
+    // 以后端为准同步报名状态（刷新/重新进入都不会再显示「立即报名」）
+    applied.value = Boolean(data?.applied)
   } catch (e) {
     // 离线/接口异常：保留静态演示内容
   }
@@ -46,13 +50,17 @@ onMounted(async () => {
 
 /** 联系商家：发起（获取）会话并进入聊天，携带任务上下文 */
 async function contactMerchant() {
+  if (contacting.value) return
   const uid = task.value?.user
   if (!uid) { toast('商家信息加载中，请稍候'); return }
+  contacting.value = true
   try {
     const conv = await chatApi.openConversation({ peer_id: uid, task_id: task.value.id })
-    router.push(`/m/chat/${conv.id}`)
+    router.push({ path: `/m/chat/${conv.id}`, query: { from: 'task', taskId: String(task.value.id) } })
   } catch (e) {
     toast(e?.message || '发起沟通失败')
+  } finally {
+    contacting.value = false
   }
 }
 
@@ -70,6 +78,26 @@ function toast(message) {
   window.dispatchEvent(new CustomEvent('app:toast', { detail: message }))
 }
 
+/**
+ * 返回来源页：
+ * - from=tasks（我的任务）→ 回我的任务列表
+ * - from=user → 回该用户主页
+ * - 无来源（从首页任务大厅进入等）→ 回首页
+ * 与 ChatDetailView 的 goBack 保持同一套 query 约定。
+ */
+function goBack() {
+  const from = route.query.from
+  if (from === 'tasks') {
+    router.push('/m/tasks')
+    return
+  }
+  if (from === 'user' && route.query.userId) {
+    router.push(`/m/user/${route.query.userId}`)
+    return
+  }
+  router.push('/m/home')
+}
+
 /** 后端 400 PROFILE_INCOMPLETE 与本地 readiness 校验共用同一套提示 */
 function openReadiness(list) {
   missing.value = Array.isArray(list) && list.length ? list : ['profile']
@@ -78,7 +106,8 @@ function openReadiness(list) {
 
 function goFix(target) {
   readinessOpen.value = false
-  router.push(target)
+  // 带上来源与任务 ID，完善页的返回按钮可回到本任务详情
+  router.push({ path: target, query: { from: 'task', taskId: taskId } })
 }
 
 async function join() {
@@ -109,10 +138,15 @@ async function join() {
   } catch (e) {
     const payload = e?.response?.data
     const code = e?.code || payload?.code
+    const msg = e?.message || payload?.message || ''
     if (code === 'PROFILE_INCOMPLETE') {
       openReadiness(payload?.data?.missing)
+    } else if (msg.includes('已报名')) {
+      // 后端认为已报名（例如别处已提交）→ 同步状态，避免用户反复点击
+      applied.value = true
+      toast('你已报名该任务')
     } else {
-      toast(e?.message || '报名失败，请稍后重试')
+      toast(msg || '报名失败，请稍后重试')
     }
   } finally {
     applying.value = false
@@ -123,7 +157,7 @@ async function join() {
 <template>
   <div class="page page--plain detail-page">
     <div class="nav">
-      <button class="nav-back" type="button" @click="router.push('/m/home')"><svg class="icon"><use href="#i-back" /></svg></button>
+      <button class="nav-back" type="button" @click="goBack"><svg class="icon"><use href="#i-back" /></svg></button>
       <div class="nav-title">任务详情</div>
       <button class="nav-act" type="button" @click="toast('已复制分享链接')"><svg class="icon"><use href="#i-right" /></svg></button>
     </div>
@@ -208,8 +242,13 @@ async function join() {
     </div>
 
     <div class="detail-bar">
-      <div><span class="price"><small>佣金 </small><b>¥{{ task?.commission || 180 }}</b></span><div class="mini muted">剩 {{ task?.remaining_quantity ?? 5 }} 个名额 · ID {{ taskId }}</div></div>
-      <AppButton variant="primary" :class="applied ? 'joined' : ''" :loading="applying" :disabled="applied" @click="join">{{ applied ? '已报名' : '立即报名' }}</AppButton>
+      <div class="bar-info"><span class="price"><small>佣金 </small><b>¥{{ task?.commission || 180 }}</b></span><div class="mini muted">剩 {{ task?.remaining_quantity ?? 5 }} 个名额 · ID {{ taskId }}</div></div>
+      <div class="bar-acts">
+        <AppButton class="chat-btn" variant="line" size="sm" :loading="contacting" @click="contactMerchant">
+          <svg class="icon"><use href="#i-chat" /></svg>联系商家
+        </AppButton>
+        <AppButton class="join-btn" variant="primary" :class="applied ? 'joined' : ''" :loading="applying" :disabled="applied" @click="join">{{ applied ? '已报名' : '立即报名' }}</AppButton>
+      </div>
     </div>
 
     <div v-if="readinessOpen" class="sheet-mask" @click.self="readinessOpen = false">
@@ -299,10 +338,17 @@ async function join() {
 .tl-item b { font-size: 11px; display: block; }
 .tl-item span { font-size: 10px; color: var(--ink-3); }
 .warn { background: #FFFAF0; border: 1px solid #F5E3BF; color: #8A6416; border-radius: 8px; padding: 10px; font-size: 10px; line-height: 1.7; }
-.detail-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: #fff; border-top: 1px solid var(--line); padding: 10px 14px 12px; display: flex; align-items: center; gap: 12px; z-index: 20; }
-.detail-bar > div { margin-right: auto; }
+.detail-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: #fff; border-top: 1px solid var(--line); padding: 10px 14px 12px; display: flex; align-items: center; gap: 10px; z-index: 20; }
+.detail-bar .bar-info { margin-right: auto; min-width: 0; }
+.detail-bar .bar-info .mini { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-bar .price { white-space: nowrap; display: block; }
 .detail-bar .price b { font-size: 18px; }
-.detail-bar :deep(.btn) { width: auto; flex: 1; padding: 12px; }
+/* 右侧按钮组：聊天（次要） + 报名（主要），整体不参与压缩 */
+.detail-bar .bar-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.detail-bar :deep(.btn) { width: auto; flex: none; padding: 12px; }
+.detail-bar :deep(.chat-btn) { flex: none; padding: 0 10px; height: 40px; font-size: 11px; gap: 4px; white-space: nowrap; }
+.detail-bar :deep(.chat-btn .icon) { width: 13px; height: 13px; }
+.detail-bar :deep(.join-btn) { flex: none; padding: 0 16px; height: 40px; min-width: 104px; white-space: nowrap; }
 .detail-bar :deep(.joined) { background: var(--success); }
 
 /* 报名前资料校验 · 底部半屏 */

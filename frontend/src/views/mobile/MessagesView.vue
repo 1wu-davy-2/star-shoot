@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TabBar from '@/components/TabBar.vue'
 import { chatApi } from '@/api/modules/chat'
+import { mediaUrl } from '@/api/modules/user'
 
 const router = useRouter()
 
@@ -34,6 +35,35 @@ function peerInitial(c) {
   return (c.peer_name || '?').slice(0, 1)
 }
 
+/** 对方头像（后端相对路径需转成可访问地址） */
+function peerAvatar(c) {
+  return mediaUrl(c.peer_avatar || '')
+}
+
+/** 头像右下角小角标：商家 / 官方 */
+function roleBadge(c) {
+  if (c.peer_role === 'merchant') return { text: '商', cls: 'merchant' }
+  if (c.peer_role === 'admin') return { text: '官', cls: 'admin' }
+  return null
+}
+
+/** 昵称后的角色标签 */
+function roleTag(c) {
+  if (c.peer_role === 'merchant') return { text: '商家', cls: 'merchant' }
+  if (c.peer_role === 'admin') return { text: '官方', cls: 'admin' }
+  return null
+}
+
+/** 等级分档配色，与社区 / 我的页一致 */
+function levelTier(level) {
+  const lv = Number(level) || 1
+  if (lv >= 9) return 'tier-crown'
+  if (lv >= 7) return 'tier-diamond'
+  if (lv >= 5) return 'tier-gold'
+  if (lv >= 3) return 'tier-silver'
+  return 'tier-bronze'
+}
+
 const sorted = computed(() =>
   [...conversations.value].sort((a, b) => {
     if (b.unread !== a.unread) return b.unread - a.unread
@@ -56,7 +86,7 @@ async function fetchList() {
 }
 
 function openChat(c) {
-  router.push(`/m/chat/${c.id}`)
+  router.push({ path: `/m/chat/${c.id}`, query: { from: 'messages' } })
 }
 
 onMounted(fetchList)
@@ -81,12 +111,18 @@ onMounted(fetchList)
     <div v-else class="conv-list">
       <div v-for="c in sorted" :key="c.id" class="conv" role="button" tabindex="0" @click="openChat(c)">
         <div class="avatar">
-          <img v-if="c.peer_avatar" :src="c.peer_avatar" :alt="c.peer_name" />
+          <img v-if="peerAvatar(c)" :src="peerAvatar(c)" :alt="c.peer_name" />
           <span v-else>{{ peerInitial(c) }}</span>
+          <!-- 角色角标：商家 / 官方 -->
+          <i v-if="roleBadge(c)" class="role-badge" :class="roleBadge(c).cls">{{ roleBadge(c).text }}</i>
         </div>
         <div class="info">
           <div class="row1">
-            <b>{{ c.peer_name || '星拍用户' }}</b>
+            <div class="name-line">
+              <b>{{ c.peer_name || '星拍用户' }}</b>
+              <span v-if="roleTag(c)" class="role-tag" :class="roleTag(c).cls">{{ roleTag(c).text }}</span>
+              <span v-if="c.peer_level" class="lv-tag" :class="levelTier(c.peer_level)">Lv{{ c.peer_level }}</span>
+            </div>
             <span class="time">{{ fmtTime(c.last_message_at) }}</span>
           </div>
           <div class="row2">
@@ -110,11 +146,32 @@ onMounted(fetchList)
 .conv-list { padding: 8px 0 90px; }
 .conv { display: flex; align-items: center; gap: 11px; padding: 12px 14px; cursor: pointer; }
 .conv:active { background: #F5F6F8; }
-.avatar { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #D8E3FF, #C4D2F5); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex: none; overflow: hidden; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar { position: relative; width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #D8E3FF, #C4D2F5); color: var(--brand); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex: none; overflow: visible; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.avatar > span { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; }
+/* 角色角标 */
+.role-badge {
+  position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px;
+  border-radius: 50%; font-size: 9px; font-weight: 700; font-style: normal;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid #fff; color: #fff;
+}
+.role-badge.merchant { background: #4F46C7; }
+.role-badge.admin { background: #E8603C; }
+
 .info { flex: 1; min-width: 0; }
 .row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.row1 b { font-size: 13px; }
+.name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.row1 b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-tag { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex: none; }
+.role-tag.merchant { background: #EEF2FF; color: #4F46C7; }
+.role-tag.admin { background: #FDECE7; color: #E8603C; }
+.lv-tag { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex: none; }
+.lv-tag.tier-bronze { background: #F0F1F3; color: #6B7280; }
+.lv-tag.tier-silver { background: #EEF2FF; color: #4F46C7; }
+.lv-tag.tier-gold { background: #FFF7E6; color: #B45309; }
+.lv-tag.tier-diamond { background: #F3EEFF; color: #6D28D9; }
+.lv-tag.tier-crown { background: linear-gradient(135deg, #6D5CE7, #A855F7); color: #fff; }
 .time { font-size: 9px; color: var(--ink-3); flex: none; }
 .row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
 .last { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

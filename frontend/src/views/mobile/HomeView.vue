@@ -158,14 +158,35 @@ function goDetail(task) {
   router.push(`/m/task/${task.id}`)
 }
 
-function join(task) {
+async function join(task) {
   if (task.applied) {
     toast('你已报名该任务')
     return
   }
-  task.applied = true
-  // TODO: 对接 POST /tasks/{id}/apply
-  toast('报名成功！等待商家审核')
+  if (task._applying) return
+  task._applying = true
+  try {
+    await store.applyTask(task.id, {})
+    task.applied = true
+    task.applicant_count = (Number(task.applicant_count) || 0) + 1
+    toast('报名成功！等待商家审核')
+  } catch (e) {
+    const payload = e?.response?.data
+    const code = e?.code || payload?.code
+    const msg = e?.message || payload?.message || ''
+    if (code === 'PROFILE_INCOMPLETE') {
+      // 资料不全：跳到资料页，由任务详情页统一做缺失项引导
+      toast('请先完善达人资料后再报名')
+      router.push(`/m/task/${task.id}`)
+    } else if (msg.includes('已报名')) {
+      task.applied = true
+      toast('你已报名该任务')
+    } else {
+      toast(msg || '报名失败，请稍后重试')
+    }
+  } finally {
+    task._applying = false
+  }
 }
 </script>
 
@@ -253,7 +274,7 @@ function join(task) {
           </div>
           <div class="tbottom">
             <span class="price"><small>¥</small>{{ task.commission }}</span>
-            <span class="join" :class="{ joined: task.applied }" @click.stop="join(task)">{{ task.applied ? '已报名' : '报名' }}</span>
+            <span class="join" :class="{ joined: task.applied, busy: task._applying }" @click.stop="join(task)">{{ task._applying ? '提交中' : (task.applied ? '已报名' : '报名') }}</span>
           </div>
         </div>
       </button>
@@ -325,4 +346,5 @@ function join(task) {
 .price small { font-size: 11px; font-weight: 600; }
 .join { background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 7px; }
 .join.joined { background: var(--success); }
+.join.busy { opacity: .6; pointer-events: none; }
 </style>

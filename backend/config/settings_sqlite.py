@@ -10,6 +10,10 @@
 """
 from .settings import *  # noqa: F401,F403
 
+# 本地调试默认开启 DEBUG：验证码等演示接口会回传验证码便于联调。
+# 生产/联调一律使用 config.settings（DEBUG 由环境变量控制）。
+DEBUG = True
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",

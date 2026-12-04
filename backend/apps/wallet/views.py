@@ -16,9 +16,10 @@ from rest_framework.views import APIView
 from common.pagination import StandardPagination
 from common.responses import success
 
-from .constants import TXN_TYPE
+from .constants import TXN_TYPE, WITHDRAW_STATUS
 from .models import Transaction, Withdrawal
 from .serializers import (
+    AdminWithdrawalSerializer,
     TransactionSerializer,
     WalletSerializer,
     WithdrawalCreateSerializer,
@@ -115,6 +116,34 @@ class WithdrawalListCreateView(APIView):
         return success(
             WithdrawalSerializer(withdrawal).data, message="提现申请已提交"
         )
+
+
+class AdminWithdrawalListView(APIView):
+    """GET /wallet/admin/withdrawals  管理端提现审核列表。
+
+    支持 ?status=pending|paid|rejected 过滤，按创建时间倒序。
+    """
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        queryset = Withdrawal.objects.select_related("user").all()
+
+        status = request.query_params.get("status")
+        if status in WITHDRAW_STATUS:
+            queryset = queryset.filter(status=status)
+
+        data = AdminWithdrawalSerializer(queryset, many=True).data
+        summary = {
+            "pending_count": Withdrawal.objects.filter(status="pending").count(),
+            "pending_amount": str(
+                Withdrawal.objects.filter(status="pending").aggregate(
+                    total=Sum("amount")
+                )["total"]
+                or Decimal("0.00")
+            ),
+        }
+        return success({"items": data, "summary": summary})
 
 
 class WithdrawalReviewView(APIView):

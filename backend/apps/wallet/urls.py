@@ -22,6 +22,11 @@ urlpatterns = [
         name="withdrawal-list",
     ),
     re_path(
+        r"^admin/withdrawals/?$",
+        views.AdminWithdrawalListView.as_view(),
+        name="admin-withdrawal-list",
+    ),
+    re_path(
         r"^withdrawals/(?P<pk>\d+)/approve/?$",
         views.ApproveWithdrawalView.as_view(),
         name="withdrawal-approve",

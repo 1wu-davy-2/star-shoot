@@ -2,43 +2,86 @@
 import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { authApi } from '@/api/modules/auth'
 import AppInput from '@/components/AppInput.vue'
 import AppButton from '@/components/AppButton.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
 
-// TODO: 完整注册流程待后端 /auth/register 与短信服务联调
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/
+const PHONE_RE = /^1[3-9]\d{9}$/
+
 const phone = ref('')
+const email = ref('')
 const code = ref('')
 const password = ref('')
 const agreed = ref(true)
 const countdown = ref(0)
+const sending = ref(false)
 let timer = null
 
 function toast(message) {
   window.dispatchEvent(new CustomEvent('app:toast', { detail: message }))
 }
 
-function sendCode() {
-  if (countdown.value > 0 || !phone.value) {
-    if (!phone.value) toast('请先填写手机号')
-    return
-  }
+function startCountdown() {
   countdown.value = 60
-  // TODO: 对接 POST /auth/sms/send
-  toast('验证码已发送（演示）')
+  clearInterval(timer)
   timer = setInterval(() => {
     countdown.value -= 1
     if (countdown.value <= 0) clearInterval(timer)
   }, 1000)
 }
 
+async function sendCode() {
+  if (countdown.value > 0 || sending.value) return
+  if (!phone.value) {
+    toast('请先填写手机号')
+    return
+  }
+  if (!PHONE_RE.test(phone.value)) {
+    toast('手机号格式不正确')
+    return
+  }
+  if (!email.value) {
+    toast('请先填写邮箱')
+    return
+  }
+  if (!EMAIL_RE.test(email.value)) {
+    toast('邮箱格式不正确')
+    return
+  }
+  sending.value = true
+  try {
+    const data = await authApi.sendEmailCode(email.value)
+    // DEBUG 环境后端会回传验证码，便于本地联调；生产环境无此字段。
+    if (data && data.code) {
+      toast(`验证码已发送到邮箱（演示验证码 ${data.code}）`)
+    } else {
+      toast('验证码已发送到你的邮箱')
+    }
+    startCountdown()
+  } catch (e) {
+    toast(e?.message || '验证码发送失败，请稍后重试')
+  } finally {
+    sending.value = false
+  }
+}
+
 onUnmounted(() => clearInterval(timer))
 
 async function handleRegister() {
-  if (!phone.value || !code.value || !password.value) {
+  if (!phone.value || !email.value || !code.value || !password.value) {
     toast('请完整填写注册信息')
+    return
+  }
+  if (!PHONE_RE.test(phone.value)) {
+    toast('手机号格式不正确')
+    return
+  }
+  if (!EMAIL_RE.test(email.value)) {
+    toast('邮箱格式不正确')
     return
   }
   if (!agreed.value) {
@@ -48,6 +91,7 @@ async function handleRegister() {
   try {
     await auth.register({
       phone: phone.value,
+      email: email.value,
       code: code.value,
       password: password.value,
       role: 'talent', // 后端 accounts.User.Role.TALENT
@@ -76,14 +120,16 @@ async function handleRegister() {
     <div class="auth">
       <div class="auth-logo"><svg class="icon"><use href="#i-camera" /></svg></div>
       <h2>注册账号</h2>
-      <p class="sub">手机号注册，实名认证后即可接单</p>
+      <p class="sub">手机号注册，验证码发送至邮箱，实名认证后即可接单</p>
 
       <AppInput v-model="phone" label="手机号" icon="i-phone" type="tel" placeholder="请输入手机号" />
+      <AppInput v-model="email" label="邮箱" icon="i-mail" type="email" placeholder="请输入邮箱" />
       <AppInput
-        v-model="code" label="验证码" icon="i-shield" placeholder="请输入验证码"
+        v-model="code" label="验证码" icon="i-shield" placeholder="请输入邮箱验证码"
         :suffix="countdown > 0 ? `${countdown}s` : '获取验证码'" :suffix-disabled="countdown > 0"
         @suffix-click="sendCode"
       />
+      <p class="code-hint">验证码将发送到你的邮箱，请先填写手机号与邮箱后点击「获取验证码」</p>
       <AppInput v-model="password" label="设置密码" icon="i-lock" type="password" placeholder="6-20 位密码" />
 
       <div class="agreement">

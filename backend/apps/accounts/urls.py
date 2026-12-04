@@ -14,6 +14,7 @@ urlpatterns = [
     path('auth/register', views.RegisterView.as_view(), name='register'),
     path('auth/login', views.LoginView.as_view(), name='login'),
     path('auth/sms/send', views.SendSmsCodeView.as_view(), name='sms-send'),
+    path('auth/email/send', views.SendEmailCodeView.as_view(), name='email-send'),
     path('auth/refresh', views.RefreshView.as_view(), name='refresh'),
     path('me', views.MeView.as_view(), name='me'),
     path('me/profile', views.MyProfileView.as_view(), name='me-profile'),
@@ -25,6 +26,7 @@ urlpatterns = [
     path('me/readiness', views.ReadinessView.as_view(), name='me-readiness'),
     path('photos/<int:pk>', views.TalentPhotoView.as_view(), name='talent-photo'),
     path('avatars/<int:user_id>', views.AvatarView.as_view(), name='avatar'),
+    path('users/<int:user_id>', views.PublicUserView.as_view(), name='public-user'),
     path('me/alipay', views.AlipayView.as_view(), name='alipay'),
     path('levels', views.LevelsView.as_view(), name='levels'),
 ]

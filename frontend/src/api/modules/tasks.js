@@ -39,6 +39,11 @@ export const tasksApi = {
     return http.get(`${TASKS}/orders`, params)
   },
 
+  /** 我的报名（达人视角）：未派单的报名也在这里 */
+  getApplications(params) {
+    return http.get(`${TASKS}/applications`, { view: 'talent', ...(params || {}) })
+  },
+
   /** 订单详情 */
   getOrderDetail(id) {
     return http.get(`${TASKS}/orders/${id}`)

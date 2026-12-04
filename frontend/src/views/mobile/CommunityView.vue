@@ -4,9 +4,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import { communityApi } from '@/api/modules/community'
+import { chatApi } from '@/api/modules/chat'
+import { useUserStore } from '@/stores/user'
+import { mediaUrl } from '@/api/modules/user'
 import { POST_CATEGORY_LABELS, labelOf } from '@/constants/enums'
 
 const router = useRouter()
+const user = useUserStore()
 
 // 频道取后端 POST_CATEGORY 枚举值，展示文案走映射；推荐不带 category 参数
 const CHANNELS = [
@@ -54,6 +58,8 @@ const DEMO_POSTS = [
 
 const posts = ref([])
 const loading = ref(true)
+const chattingId = ref(null)
+const myUserId = computed(() => user.profile?.id || null)
 
 const visiblePosts = computed(() => (
   activeChannel.value === 'recommend'
@@ -69,9 +75,12 @@ function normalizePost(raw, index) {
     id: raw.id,
     demo: false,
     name,
+    userId: raw.user_id || null,
+    avatarUrl: mediaUrl(raw.user_avatar || ''),
     avatar: name.slice(0, 1),
     avatarBg: AVATAR_BG[index % AVATAR_BG.length],
-    level: raw.level ? `Lv${raw.level}` : '',
+    level: raw.user_level ? `Lv${raw.user_level}` : '',
+    levelName: raw.user_level_name || '',
     auto: !!raw.is_auto,
     category: raw.category,
     content: raw.content || raw.title || '',
@@ -131,6 +140,50 @@ function openDetail(post) {
   router.push(`/m/community/${post.id}`)
 }
 
+/** 等级分档，与「我的」页勋章配色保持一致 */
+function levelTier(level) {
+  const lv = Number(String(level).replace(/[^\d]/g, '')) || 1
+  if (lv >= 9) return 'tier-crown'
+  if (lv >= 7) return 'tier-diamond'
+  if (lv >= 5) return 'tier-gold'
+  if (lv >= 3) return 'tier-silver'
+  return 'tier-bronze'
+}
+
+/** 点头像 / 昵称 → 查看该用户公开主页 */
+function openUserProfile(post) {
+  if (!post.userId) {
+    toast('该用户暂不支持查看')
+    return
+  }
+  router.push(`/m/user/${post.userId}`)
+}
+
+/**
+ * 点头像聊天：与帖子作者开启（或复用）会话后进入聊天页。
+ * 自己的帖子不提供入口；后端没有 user_id 时提示无法发起。
+ */
+async function chatWithAuthor(post) {
+  if (!post.userId) {
+    toast('该用户暂不支持私信')
+    return
+  }
+  if (post.userId === myUserId.value) {
+    toast('这是你自己的帖子')
+    return
+  }
+  if (chattingId.value === post.id) return
+  chattingId.value = post.id
+  try {
+    const conv = await chatApi.openConversation({ peer_id: post.userId })
+    router.push(`/m/chat/${conv.id}`)
+  } catch (e) {
+    toast(e?.message || '发起聊天失败，请稍后重试')
+  } finally {
+    chattingId.value = null
+  }
+}
+
 async function toggleLike(post) {
   const liked = !post.is_liked
   post.is_liked = liked
@@ -183,10 +236,22 @@ async function toggleLike(post) {
     <div v-else class="posts">
       <article v-for="post in visiblePosts" :key="post.id" class="post" @click="openDetail(post)">
         <div class="post-head">
-          <div class="post-av" :style="{ background: post.avatarBg }">{{ post.avatar }}</div>
-          <div>
-            <b>{{ post.name }}</b>
-            <span>{{ labelOf(POST_CATEGORY_LABELS, post.category) }}<template v-if="post.time"> · {{ post.time }}</template><template v-if="post.level"> · {{ post.level }}</template><span v-if="post.auto" class="auto-tag">接单后自动发布</span></span>
+          <button
+            class="post-av" type="button"
+            :class="{ busy: chattingId === post.id, self: post.userId && post.userId === myUserId }"
+            :style="post.avatarUrl ? {} : { background: post.avatarBg }"
+            :title="`查看 ${post.name} 的主页`"
+            @click.stop="openUserProfile(post)"
+          >
+            <img v-if="post.avatarUrl" :src="post.avatarUrl" :alt="post.name" loading="lazy" />
+            <template v-else>{{ post.avatar }}</template>
+          </button>
+          <div class="post-meta">
+            <div class="pm-top">
+              <b class="pm-name" @click.stop="openUserProfile(post)">{{ post.name }}</b>
+              <span v-if="post.level" class="pm-level" :class="levelTier(post.level)">{{ post.level }}</span>
+            </div>
+            <span class="pm-sub">{{ labelOf(POST_CATEGORY_LABELS, post.category) }}<template v-if="post.time"> · {{ post.time }}</template><template v-if="post.auto"> · 接单后自动发布</template></span>
           </div>
         </div>
         <p>{{ post.content }}</p>
@@ -218,7 +283,30 @@ async function toggleLike(post) {
 .post { background: #fff; border: 1px solid var(--line-soft); border-radius: 11px; padding: 13px; box-shadow: var(--sh); cursor: pointer; }
 .post:active { background: #FCFCFE; }
 .post-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
-.post-av { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; color: var(--ink-2); }
+.post-av {
+  width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center;
+  justify-content: center; font-size: 14px; font-weight: 700; flex: none; color: var(--ink-2);
+  border: none; padding: 0; cursor: pointer; transition: transform .12s, opacity .12s;
+  font-family: inherit; overflow: hidden;
+}
+.post-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-av:active { transform: scale(.92); }
+.post-av.busy { opacity: .5; pointer-events: none; }
+
+.post-meta { flex: 1; min-width: 0; }
+.pm-top { display: flex; align-items: center; gap: 6px; }
+.pm-name { font-size: 12px; font-weight: 700; cursor: pointer; }
+.pm-name:active { opacity: .6; }
+.pm-level {
+  font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex: none;
+  line-height: 1.5;
+}
+.pm-level.tier-bronze { background: #F0F1F3; color: #6B7280; }
+.pm-level.tier-silver { background: #EEF2FF; color: #4F46C7; }
+.pm-level.tier-gold { background: #FFF7E6; color: #B45309; }
+.pm-level.tier-diamond { background: #F3EEFF; color: #6D28D9; }
+.pm-level.tier-crown { background: linear-gradient(135deg, #6D5CE7, #A855F7); color: #fff; }
+.pm-sub { font-size: 9px; color: var(--ink-3); display: block; margin-top: 2px; }
 .post-head b { font-size: 12px; display: block; }
 .post-head span { font-size: 9px; color: var(--ink-3); }
 .post p { font-size: 12px; line-height: 1.65; margin: 0 0 9px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; }

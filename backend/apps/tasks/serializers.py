@@ -50,6 +50,7 @@ class TaskSerializer(serializers.ModelSerializer):
     cover_url = serializers.SerializerMethodField()
     image_urls = serializers.SerializerMethodField()
     image_count = serializers.SerializerMethodField()
+    applied = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
@@ -59,13 +60,28 @@ class TaskSerializer(serializers.ModelSerializer):
             'cover_url', 'image_urls', 'image_count',
             'min_photos', 'require_video', 'reference_images', 'reference_links',
             'max_applicants', 'status', 'status_label', 'applicant_count',
-            'accepted_count', 'remaining_quantity', 'reviewed_at',
+            'accepted_count', 'remaining_quantity', 'applied', 'reviewed_at',
             'review_note', 'created_at', 'updated_at',
         )
         read_only_fields = (
             'id', 'user', 'status', 'reviewed_at', 'review_note',
             'created_at', 'updated_at',
         )
+
+    def get_applied(self, obj):
+        """当前用户是否已报名该任务。
+
+        优先用列表查询时注解的 `_applied`（一次查询解决，避免 N+1）；
+        详情等未注解场景退回单条 exists()。
+        """
+        cached = getattr(obj, '_applied', None)
+        if cached is not None:
+            return bool(cached)
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if user is None or not getattr(user, 'is_authenticated', False):
+            return False
+        return TaskApplication.objects.filter(task=obj, user=user).exists()
 
     def get_cover_url(self, obj):
         imgs = list(obj.product_images.all()[:1])

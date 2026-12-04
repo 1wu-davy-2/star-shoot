@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import StatusTag from '@/components/StatusTag.vue'
 import AppButton from '@/components/AppButton.vue'
 import { useTasksStore } from '@/stores/tasks'
+import { tasksApi } from '@/api/modules/tasks'
+import { communityApi } from '@/api/modules/community'
 
 const router = useRouter()
 const store = useTasksStore()
@@ -19,6 +21,7 @@ const TAB_DEFS = [
   { label: '已完成', statuses: ['completed'] },
 ]
 const activeTab = ref('全部')
+const publishing = ref(false)
 const STEP_LABELS = ['报名', '发货', '拍摄', '审核', '完成']
 const STATUS_STEP = { applied: 1, selected: 2, shipped: 2, shooting: 3, submitted: 4, returning: 5, completed: 5 }
 
@@ -46,13 +49,48 @@ const orders = computed(() => {
     thumb: o.thumb || 'th-1',
     icon: o.icon || 'g-dress',
     cover_url: o.task?.cover_url || o.cover_url || '',
+    isApplication: false,
   }))
 })
 
+/**
+ * 我的报名：尚未派单的报名（pending / rejected）不在 /orders 里，
+ * 必须单独取，否则任务大厅显示「已报名」但我的任务看不到。
+ * 已 accepted 的报名会生成订单，由 orders 展示，这里排除避免重复。
+ */
+const applications = ref([])
+
+const applicationItems = computed(() => applications.value
+  .filter((a) => a.status !== 'accepted')
+  .map((a) => {
+    const t = a.task || {}
+    return {
+      id: `app-${a.id}`,
+      appId: a.id,
+      taskId: t.id || null,
+      title: t.title || '任务',
+      merchant: t.merchant_name || '',
+      commission: t.commission || 0,
+      // pending 归入「待接单」，rejected 也归待接单并显示已拒绝标签
+      status: a.status === 'rejected' ? 'rejected' : 'applied',
+      appStatus: a.status,
+      appStatusLabel: a.status_label || (a.status === 'rejected' ? '已拒绝' : '待审核'),
+      step: 1,
+      done: false,
+      thumb: 'th-1',
+      icon: 'g-dress',
+      cover_url: t.cover_url || '',
+      isApplication: true,
+    }
+  }))
+
+/** 合并订单 + 报名（报名在前，按时间近似排序） */
+const allItems = computed(() => [...applicationItems.value, ...orders.value])
+
 function ordersFor(tabDef) {
   const list = tabDef.statuses
-    ? orders.value.filter((o) => tabDef.statuses.includes(o.status))
-    : orders.value
+    ? allItems.value.filter((o) => tabDef.statuses.includes(o.status))
+    : allItems.value
   return list
 }
 
@@ -62,10 +100,15 @@ const visibleOrders = computed(() => {
   return ordersFor(t)
 })
 
-/** 点击卡片 → 查看任务详情（订单关联的任务） */
-function goDetail(order) {
-  if (order.id) {
-    router.push(`/m/order/${order.id}`)
+/** 点击卡片 → 已派单进订单详情；纯报名进任务详情 */
+function goDetail(item) {
+  if (item.isApplication) {
+    // 带 from=tasks，任务详情页的返回才能回到本列表而不是首页
+    if (item.taskId) router.push({ path: `/m/task/${item.taskId}`, query: { from: 'tasks' } })
+    return
+  }
+  if (item.id) {
+    router.push(`/m/order/${item.id}`)
     return
   }
   toast('订单信息加载中')
@@ -75,8 +118,38 @@ function toast(message) {
   window.dispatchEvent(new CustomEvent('app:toast', { detail: message }))
 }
 
+async function loadApplications() {
+  try {
+    const data = await tasksApi.getApplications()
+    applications.value = Array.isArray(data) ? data : (data?.items || data?.results || [])
+  } catch (e) {
+    applications.value = []
+  }
+}
+
+/** 发社区：以该订单成片为内容发一条帖子（关联 order_id，后端会做幂等/内容校验） */
+async function goPublishCommunity(order) {
+  if (publishing.value) return
+  publishing.value = true
+  try {
+    await communityApi.createPost({
+      title: `${order.title} · 拍摄分享`,
+      content: `完成「${order.title}」的拍摄，实拍效果分享给大家～`,
+      images: order.cover_url ? [order.cover_url] : [],
+      order_id: typeof order.id === 'number' ? order.id : null,
+    })
+    toast('已发布到社区')
+    router.push('/m/community')
+  } catch (e) {
+    toast(e?.message || '发布失败，请稍后重试')
+  } finally {
+    publishing.value = false
+  }
+}
+
 onMounted(() => {
   store.fetchOrders().catch(() => {})
+  loadApplications()
 })
 </script>
 
@@ -122,15 +195,20 @@ onMounted(() => {
           </div>
         </div>
         <div class="my-act" @click.stop>
-          <template v-if="order.status === 'shooting'">
-            <AppButton variant="line" size="sm" @click="toast('物流信息以商家发货单号为准')">物流</AppButton>
-            <AppButton size="sm" @click="router.push('/m/community')">发社区</AppButton>
+          <!-- 纯报名（未派单）：只展示状态，不做订单动作 -->
+          <template v-if="order.isApplication">
+            <span class="mini muted" :class="{ warn: order.appStatus === 'pending' }">{{ order.appStatusLabel }}</span>
+            <AppButton variant="line" size="sm" @click="goDetail(order)">查看任务</AppButton>
           </template>
-          <AppButton v-else-if="order.status === 'submitted'" variant="line" size="sm" @click="toast('成片已提交，等待审核')">查看提交</AppButton>
-          <AppButton v-else-if="order.status === 'returning'" size="sm" @click="toast('请填写寄回单号')">填写单号</AppButton>
+          <template v-else-if="order.status === 'shooting'">
+            <AppButton variant="line" size="sm" @click="router.push(`/m/order/${order.id}`)">物流</AppButton>
+            <AppButton size="sm" @click="goPublishCommunity(order)">发社区</AppButton>
+          </template>
+          <AppButton v-else-if="order.status === 'submitted'" variant="line" size="sm" @click="router.push(`/m/order/${order.id}`)">查看提交</AppButton>
+          <AppButton v-else-if="order.status === 'returning'" size="sm" @click="router.push(`/m/order/${order.id}`)">填写单号</AppButton>
           <template v-else-if="order.done">
             <span class="mini muted paid">¥{{ order.commission }} 已到账</span>
-            <AppButton variant="line" size="sm" @click="router.push('/m/community')">已发社区</AppButton>
+            <AppButton variant="line" size="sm" @click="goPublishCommunity(order)">发社区</AppButton>
           </template>
         </div>
       </div>

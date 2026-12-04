@@ -39,12 +39,12 @@ onUnmounted(() => clearInterval(timer))
     <router-link to="/m/tasks" class="tab" :class="{ active: route.path.startsWith('/m/tasks') }">
       <svg class="icon"><use href="#i-list" /></svg>任务
     </router-link>
+    <router-link to="/m/community" class="tab" :class="{ active: route.path.startsWith('/m/community') }">
+      <svg class="icon"><use href="#i-users" /></svg>社区
+    </router-link>
     <router-link to="/m/messages" class="tab" :class="{ active: route.path.startsWith('/m/messages') || route.path.startsWith('/m/chat') }">
       <svg class="icon"><use href="#i-chat" /></svg>消息
       <i v-if="unread" class="badge">{{ badgeText(unread) }}</i>
-    </router-link>
-    <router-link to="/m/community" class="tab" :class="{ active: route.path.startsWith('/m/community') }">
-      <svg class="icon"><use href="#i-users" /></svg>社区
     </router-link>
     <router-link to="/m/me" class="tab" :class="{ active: route.path.startsWith('/m/me') || route.path.startsWith('/m/onboarding') || route.path.startsWith('/m/wallet') || route.path.startsWith('/m/level') || route.path.startsWith('/m/settings') || route.path.startsWith('/m/help') }">
       <svg class="icon"><use href="#i-user" /></svg>我的

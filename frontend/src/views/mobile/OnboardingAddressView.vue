@@ -67,6 +67,9 @@ async function submit() {
     if (route.query.from === 'me') {
       router.push('/m/me')
       toast('收货地址已保存')
+    } else if (route.query.from === 'task' && route.query.taskId) {
+      router.push(`/m/task/${route.query.taskId}`)
+      toast('收货地址已保存，可以继续报名了')
     } else {
       router.push('/m/home')
       toast('资料已完成，可以开始接单啦')
@@ -78,13 +81,17 @@ async function submit() {
   }
 }
 
-/** 返回去向：从「我的」进入时回到我的页，否则回引导上一步 */
+/** 返回去向：我的 / 任务详情 / 引导上一步 */
 function goBack() {
   if (route.query.from === 'me') {
     router.push('/m/me')
-  } else {
-    router.push({ name: 'onboarding-basic' })
+    return
   }
+  if (route.query.from === 'task' && route.query.taskId) {
+    router.push(`/m/task/${route.query.taskId}`)
+    return
+  }
+  router.push({ name: 'onboarding-basic' })
 }
 </script>
 

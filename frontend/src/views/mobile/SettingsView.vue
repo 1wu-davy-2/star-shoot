@@ -20,7 +20,7 @@ function clearCache() {
 }
 
 function about() {
-  toast('星拍 StarPick v1.0 · 演示版')
+  router.push('/m/about')
 }
 
 function back() {

@@ -4,7 +4,7 @@
 权限规则：商家只能操作自己发布的任务 / 报名 / 订单；达人只能操作自己的报名 / 订单。
 """
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -223,6 +223,15 @@ class TaskListCreateView(UnifiedAPIView):
     def get(self, request):
         qs = Task.objects.select_related('user').prefetch_related('product_images').all()
 
+        # 一次性注解「我是否已报名」，供 TaskSerializer.applied 使用（避免逐条 exists）
+        user = request.user
+        if user is not None and getattr(user, 'is_authenticated', False):
+            qs = qs.annotate(
+                _applied=Exists(
+                    TaskApplication.objects.filter(task=OuterRef('pk'), user=user)
+                )
+            )
+
         category = request.query_params.get('category')
         if category:
             qs = qs.filter(category=category)
@@ -274,8 +283,19 @@ class TaskDetailView(UnifiedAPIView):
     """GET /tasks/{id}"""
 
     def get(self, request, pk):
-        task = get_object_or_404(Task.objects.select_related('user').prefetch_related('product_images'), pk=pk)
-        return success(data=TaskSerializer(task).data, message='获取任务详情成功')
+        qs = Task.objects.select_related('user').prefetch_related('product_images')
+        user = request.user
+        if user is not None and getattr(user, 'is_authenticated', False):
+            qs = qs.annotate(
+                _applied=Exists(
+                    TaskApplication.objects.filter(task=OuterRef('pk'), user=user)
+                )
+            )
+        task = get_object_or_404(qs, pk=pk)
+        return success(
+            data=TaskSerializer(task, context={'request': request}).data,
+            message='获取任务详情成功',
+        )
 
 
 class TaskReviewView(UnifiedAPIView):

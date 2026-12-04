@@ -19,6 +19,8 @@ export const useUserStore = defineStore('user', () => {
   // 实名状态：'' 未知 / unbound / pending / verified / rejected
   const alipayStatus = ref('')
   const alipayInfo = ref(null)
+  // 钱包余额（我的页展示用，与钱包页同源）
+  const wallet = ref(null)
 
   const completedOrders = computed(() => profile.value?.completed_orders ?? 0)
   const levelName = computed(() => level.value?.name || profile.value?.level_name || '—')
@@ -182,6 +184,18 @@ export const useUserStore = defineStore('user', () => {
     return readiness.value
   }
 
+  /** 钱包余额：与 /m/wallet 同源，避免两处金额不一致 */
+  async function fetchWallet() {
+    try {
+      const { walletApi } = await import('@/api/modules/wallet')
+      const data = await walletApi.getWallet()
+      wallet.value = data || null
+      return wallet.value
+    } catch (e) {
+      return wallet.value
+    }
+  }
+
   function reset() {
     profile.value = null
     level.value = null
@@ -194,14 +208,15 @@ export const useUserStore = defineStore('user', () => {
     readiness.value = null
     alipayStatus.value = ''
     alipayInfo.value = null
+    wallet.value = null
   }
 
   return {
     profile, level, levels, loading, completedOrders, levelName,
     profileDetail, photos, photoCount, photoLimits, address, readiness,
-    alipayStatus, alipayInfo,
+    alipayStatus, alipayInfo, wallet,
     avatarUrl, completion, missingLabels,
-    fetchProfile, fetchLevels, updateAlipay, fetchAlipay,
+    fetchProfile, fetchLevels, updateAlipay, fetchAlipay, fetchWallet,
     fetchProfileDetail, saveProfileDetail, fetchPhotos, uploadPhoto, deletePhoto,
     uploadAvatar, fetchAddress, saveAddress, fetchReadiness,
     reset,

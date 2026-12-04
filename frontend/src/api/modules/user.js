@@ -26,6 +26,11 @@ export const userApi = {
     return http.get(`${ACCOUNTS}/me`)
   },
 
+  /** 查看他人公开主页（昵称/头像/等级/加入时间/近期分享/最近报名） */
+  getPublicUser(userId) {
+    return http.get(`${ACCOUNTS}/users/${userId}`)
+  },
+
   /** 提交支付宝真实姓名与账号（提现前必须完成；不再收集身份证号） */
   updateAlipay(data) {
     return http.put(`${ACCOUNTS}/me/alipay`, data)

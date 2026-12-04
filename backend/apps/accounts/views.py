@@ -46,9 +46,12 @@ from .serializers import (
     UserProfileUpdateSerializer,
 )
 from .services import (
+    EMAIL_CODE_TTL,
     MIN_TALENT_PHOTOS,
     SMS_CODE_TTL,
+    CodeRateLimited,
     build_readiness,
+    send_email_code,
     send_sms_code,
 )
 
@@ -56,6 +59,8 @@ UserModel = get_user_model()
 
 # 单个用户日常照数量上限
 MAX_TALENT_PHOTOS = 20
+
+EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$')
 
 try:
     # 若 simplejwt 的 token_blacklist 已安装，则启用服务端黑名单校验。
@@ -86,6 +91,35 @@ class SendSmsCodeView(APIView):
         code = send_sms_code(phone)
         data = {'expires_in': SMS_CODE_TTL}
         # 演示环境返回固定验证码便于联调；生产环境禁止回传。
+        if settings.DEBUG:
+            data['code'] = code
+        return success(data)
+
+
+class SendEmailCodeView(APIView):
+    """POST /auth/email/send  发送邮箱验证码（注册用）。
+
+    与短信接口同构：DEBUG 下回传验证码便于联调，生产环境仅发邮件。
+    """
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '')
+        if not isinstance(email, str) or not EMAIL_RE.match(email.strip()):
+            raise drf_serializers.ValidationError({'email': '邮箱格式不正确'})
+        email = email.strip().lower()
+        if UserModel.objects.filter(email__iexact=email).exists():
+            raise drf_serializers.ValidationError({'email': '该邮箱已注册'})
+        try:
+            code = send_email_code(email)
+        except CodeRateLimited as exc:
+            return error(
+                'CODE_RATE_LIMITED',
+                f'验证码发送过于频繁，请 {exc.retry_after} 秒后重试',
+                status=429,
+            )
+        data = {'expires_in': EMAIL_CODE_TTL}
         if settings.DEBUG:
             data['code'] = code
         return success(data)
@@ -399,6 +433,114 @@ class MyAvatarView(APIView):
             'avatar_updated_at', 'updated_at',
         ])
         return success({'url': profile.avatar_url})
+
+
+class PublicUserView(APIView):
+    """GET /users/{user_id}  公开的用户主页信息。
+
+    用于社区 / 聊天中查看他人资料：昵称、头像、等级、加入时间、
+    近期社区分享，以及最近 5 条报名记录。
+    不返回手机号、支付宝、收货地址等敏感信息。
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, user_id):
+        from apps.community.models import CommunityPost
+        from apps.tasks.models import TaskApplication
+
+        user = get_object_or_404(
+            get_user_model().objects.select_related('profile'), pk=user_id,
+        )
+        profile = getattr(user, 'profile', None)
+
+        # 等级名称：优先取 LEVELS 配置，缺失时用 User.level 数字
+        level_name = ''
+        try:
+            from .constants import LEVELS
+            for item in LEVELS:
+                if int(item.get('level', 0)) == int(user.level or 1):
+                    level_name = item.get('name', '')
+                    break
+        except (ImportError, AttributeError, TypeError, ValueError):
+            level_name = ''
+
+        nickname = (getattr(profile, 'nickname', '') or '').strip()
+        if not nickname:
+            nickname = getattr(user, 'nickname', '') or f'用户#{user.pk}'
+
+        # 头像：有二进制头像时走公开头像端点
+        avatar_url = ''
+        if profile is not None and profile.avatar_data:
+            avatar_url = f'/api/v1/accounts/avatars/{user.pk}'
+        elif profile is not None and profile.avatar:
+            avatar_url = profile.avatar
+
+        # 近期社区分享（仅公开帖）
+        posts = (
+            CommunityPost.objects
+            .filter(user=user, visibility='public')
+            .order_by('-created_at')[:10]
+        )
+        post_items = [
+            {
+                'id': p.pk,
+                'title': p.title,
+                'content': p.content,
+                'images': p.images or [],
+                'category': p.category,
+                'category_display': p.get_category_display(),
+                'like_count': p.like_count,
+                'comment_count': p.comment_count,
+                'created_at': p.created_at,
+            }
+            for p in posts
+        ]
+
+        # 最近 5 条报名记录
+        applications = (
+            TaskApplication.objects
+            .filter(user=user)
+            .select_related('task')
+            .order_by('-applied_at')[:5]
+        )
+        app_items = [
+            {
+                'id': a.pk,
+                'status': a.status,
+                'status_label': a.get_status_display(),
+                'applied_at': a.applied_at,
+                'task': {
+                    'id': a.task_id,
+                    'title': getattr(a.task, 'title', ''),
+                    'category': getattr(a.task, 'category', ''),
+                    'commission': str(getattr(a.task, 'commission', '') or ''),
+                    'type': getattr(a.task, 'type', ''),
+                },
+            }
+            for a in applications
+        ]
+
+        return success({
+            'id': user.pk,
+            'nickname': nickname,
+            'avatar_url': avatar_url,
+            'role': user.role,
+            'level': user.level,
+            'level_name': level_name,
+            'completed_orders': user.completed_orders,
+            'credit_score': user.credit_score,
+            'city': getattr(profile, 'city', '') or '',
+            'style': getattr(profile, 'style', '') or '',
+            'follower_count': getattr(profile, 'follower_count', 0) or 0,
+            'date_joined': user.date_joined,
+            'post_count': CommunityPost.objects.filter(
+                user=user, visibility='public'
+            ).count(),
+            'posts': post_items,
+            'applications': app_items,
+            'is_self': request.user.pk == user.pk,
+        })
 
 
 class AvatarView(APIView):

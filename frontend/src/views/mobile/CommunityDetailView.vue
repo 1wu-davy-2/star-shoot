@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import { communityApi } from '@/api/modules/community'
+import { mediaUrl } from '@/api/modules/user'
 import { POST_CATEGORY_LABELS, labelOf } from '@/constants/enums'
 
 const route = useRoute()
@@ -87,6 +88,29 @@ function formatTime(v) {
 
 function avatarOf(name) {
   return (name || '星').slice(0, 1)
+}
+
+/** 作者头像（后端 user_avatar，无则回退首字色块） */
+const avatarUrl = computed(() => mediaUrl(post.value?.user_avatar || ''))
+
+/** 等级分档配色，与社区列表 / 我的页一致 */
+function levelTier(level) {
+  const lv = Number(level) || 1
+  if (lv >= 9) return 'tier-crown'
+  if (lv >= 7) return 'tier-diamond'
+  if (lv >= 5) return 'tier-gold'
+  if (lv >= 3) return 'tier-silver'
+  return 'tier-bronze'
+}
+
+/** 点作者头像 / 昵称 → 用户主页 */
+function openAuthor() {
+  const uid = post.value?.user_id
+  if (!uid) {
+    toast('该用户暂不支持查看')
+    return
+  }
+  router.push(`/m/user/${uid}`)
 }
 
 async function toggleLike() {
@@ -178,9 +202,20 @@ async function send() {
     <template v-else>
       <article class="post">
         <div class="post-head">
-          <div class="post-av">{{ avatarOf(post.user_name) }}</div>
+          <button
+            class="post-av" type="button"
+            :style="avatarUrl ? {} : { background: 'var(--brand-soft)' }"
+            :title="`查看 ${post.user_name || '作者'} 的主页`"
+            @click="openAuthor"
+          >
+            <img v-if="avatarUrl" :src="avatarUrl" :alt="post.user_name" />
+            <template v-else>{{ avatarOf(post.user_name) }}</template>
+          </button>
           <div class="who">
-            <b>{{ post.user_name || '星拍用户' }}</b>
+            <div class="who-top">
+              <b @click="openAuthor">{{ post.user_name || '星拍用户' }}</b>
+              <span v-if="post.user_level" class="who-level" :class="levelTier(post.user_level)">Lv{{ post.user_level }}</span>
+            </div>
             <span>
               <template v-if="categoryLabel">{{ categoryLabel }} · </template>{{ formatTime(post.created_at) }}
               <i v-if="post.is_auto" class="auto-tag">接单后自动发布</i>
@@ -263,7 +298,18 @@ async function send() {
 .detail { padding-bottom: 76px; }
 .post { background: #fff; padding: 14px; border-bottom: 1px solid var(--line); }
 .post-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
-.post-av { width: 34px; height: 34px; border-radius: 9px; background: var(--brand-soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; }
+.post-av { width: 34px; height: 34px; border-radius: 9px; background: var(--brand-soft); color: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; border: none; padding: 0; overflow: hidden; cursor: pointer; font-family: inherit; }
+.post-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-av:active { opacity: .7; }
+.who-top { display: flex; align-items: center; gap: 6px; }
+.who-top b { cursor: pointer; }
+.who-top b:active { opacity: .6; }
+.who-level { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex: none; line-height: 1.5; }
+.who-level.tier-bronze { background: #F0F1F3; color: #6B7280; }
+.who-level.tier-silver { background: #EEF2FF; color: #4F46C7; }
+.who-level.tier-gold { background: #FFF7E6; color: #B45309; }
+.who-level.tier-diamond { background: #F3EEFF; color: #6D28D9; }
+.who-level.tier-crown { background: linear-gradient(135deg, #6D5CE7, #A855F7); color: #fff; }
 .who b { font-size: 13px; display: block; }
 .who span { font-size: 10px; color: var(--ink-3); }
 .auto-tag { background: var(--success-soft); color: var(--success); font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-style: normal; margin-left: 5px; }

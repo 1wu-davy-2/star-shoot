@@ -200,14 +200,32 @@ async function goNext() {
     loading.value = false
   }
 }
+
+/**
+ * 放弃修改 / 返回：
+ * - 从「我的」进入（from=me）→ 回我的；
+ * - 从任务详情「去完善资料」进入（from=task）→ 回该任务详情；
+ * - 注册后首次强制完善（无 from）→ 回首页，允许先逛逛再补。
+ */
+function goBack() {
+  if (route.query.from === 'me') {
+    router.push('/m/me')
+    return
+  }
+  if (route.query.from === 'task' && route.query.taskId) {
+    router.push(`/m/task/${route.query.taskId}`)
+    return
+  }
+  router.push('/m/home')
+}
 </script>
 
 <template>
   <div class="page page--plain onb">
     <div class="nav">
       <button
-        v-if="route.query.from === 'me'" class="nav-back" type="button"
-        @click="router.push('/m/me')"
+        class="nav-back" type="button"
+        @click="goBack"
       ><svg class="icon"><use href="#i-back" /></svg></button>
       <div class="nav-title">完善资料</div>
       <span class="nav-step">1 / 2</span>

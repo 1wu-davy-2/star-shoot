@@ -26,6 +26,9 @@ class CommunityPostSerializer(serializers.ModelSerializer):
 
     user_id = serializers.IntegerField(source="user.pk", read_only=True)
     user_name = serializers.SerializerMethodField()
+    user_avatar = serializers.SerializerMethodField()
+    user_level = serializers.SerializerMethodField()
+    user_level_name = serializers.SerializerMethodField()
     category_display = serializers.CharField(source="get_category_display", read_only=True)
     order_id = serializers.IntegerField(read_only=True)
     is_liked = serializers.SerializerMethodField()
@@ -36,6 +39,9 @@ class CommunityPostSerializer(serializers.ModelSerializer):
             "id",
             "user_id",
             "user_name",
+            "user_avatar",
+            "user_level",
+            "user_level_name",
             "order_id",
             "title",
             "content",
@@ -54,6 +60,29 @@ class CommunityPostSerializer(serializers.ModelSerializer):
 
     def get_user_name(self, obj):
         return user_display_name(obj.user)
+
+    def get_user_avatar(self, obj):
+        """作者头像地址；无头像返回空串，前端回退到昵称首字。"""
+        profile = getattr(obj.user, "profile", None)
+        if profile is None:
+            return ""
+        if profile.avatar_data:
+            return f"/api/v1/accounts/avatars/{obj.user_id}"
+        return profile.avatar or ""
+
+    def get_user_level(self, obj):
+        return int(getattr(obj.user, "level", 1) or 1)
+
+    def get_user_level_name(self, obj):
+        level = int(getattr(obj.user, "level", 1) or 1)
+        try:
+            from apps.accounts.constants import LEVELS
+            for item in LEVELS:
+                if int(item.get("level", 0)) == level:
+                    return item.get("name", "")
+        except (ImportError, AttributeError, TypeError, ValueError):
+            pass
+        return ""
 
     def get_is_liked(self, obj):
         annotated = getattr(obj, "liked_by_me", None)

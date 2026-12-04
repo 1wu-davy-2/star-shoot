@@ -32,13 +32,17 @@ class ConversationSerializer(serializers.ModelSerializer):
     peer_id = serializers.SerializerMethodField()
     peer_name = serializers.SerializerMethodField()
     peer_role = serializers.SerializerMethodField()
+    peer_role_label = serializers.SerializerMethodField()
     peer_avatar = serializers.SerializerMethodField()
+    peer_level = serializers.SerializerMethodField()
+    peer_level_name = serializers.SerializerMethodField()
     unread = serializers.SerializerMethodField()
     last_message_at = serializers.DateTimeField(read_only=True)
 
     class Meta:
         model = Conversation
-        fields = ('id', 'task', 'peer_id', 'peer_name', 'peer_role', 'peer_avatar',
+        fields = ('id', 'task', 'peer_id', 'peer_name', 'peer_role', 'peer_role_label',
+                  'peer_avatar', 'peer_level', 'peer_level_name',
                   'last_message', 'last_message_at', 'unread')
 
     def _peer(self, obj):
@@ -61,14 +65,44 @@ class ConversationSerializer(serializers.ModelSerializer):
         peer = self._peer(obj)
         return getattr(peer, 'role', '') or ''
 
+    def get_peer_role_label(self, obj):
+        """角色中文标识：商家 / 官方（管理员）/ 达人。"""
+        peer = self._peer(obj)
+        role = getattr(peer, 'role', '') or ''
+        return {
+            'merchant': '商家',
+            'admin': '官方',
+            'talent': '达人',
+        }.get(role, '')
+
+    def get_peer_level(self, obj):
+        peer = self._peer(obj)
+        return int(getattr(peer, 'level', 1) or 1) if peer else 1
+
+    def get_peer_level_name(self, obj):
+        peer = self._peer(obj)
+        if not peer:
+            return ''
+        level = int(getattr(peer, 'level', 1) or 1)
+        try:
+            from apps.accounts.constants import LEVELS
+            for item in LEVELS:
+                if int(item.get('level', 0)) == level:
+                    return item.get('name', '')
+        except (ImportError, AttributeError, TypeError, ValueError):
+            pass
+        return ''
+
     def get_peer_avatar(self, obj):
         peer = self._peer(obj)
         if not peer:
             return ''
-        profile = getattr(peer, 'userprofile', None)
-        if profile and getattr(profile, 'avatar_data', None):
+        profile = getattr(peer, 'profile', None) or getattr(peer, 'userprofile', None)
+        if profile is None:
+            return ''
+        if getattr(profile, 'avatar_data', None):
             return f'/api/v1/accounts/avatars/{peer.pk}'
-        return ''
+        return getattr(profile, 'avatar', '') or ''
 
     def get_unread(self, obj):
         request = self.context.get('request')

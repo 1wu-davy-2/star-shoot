@@ -56,8 +56,9 @@ def _get_commission_bonus(user):
         return Decimal("0")
 
     try:
-        from accounts.constants import LEVELS
+        from apps.accounts.constants import LEVELS
     except (ImportError, AttributeError):
+        logger.warning("佣金加成配置 LEVELS 不可用，按 0 计算")
         return Decimal("0")
 
     level_value = getattr(level, "level", level)
@@ -98,7 +99,7 @@ def _get_commission_bonus(user):
 def _get_verified_alipay(user):
     """获取已实名认证的支付宝账户，未认证则抛业务错误。"""
     try:
-        from accounts.models import AlipayAccount
+        from apps.accounts.models import AlipayAccount
     except (ImportError, AttributeError):
         raise BizError("支付宝实名认证信息暂不可用", code="WALLET_ALIPAY_UNAVAILABLE")
 
@@ -171,10 +172,27 @@ def settle_order_commission(order):
 
 @transaction.atomic
 def create_withdrawal(user, amount):
-    """申请提现：校验实名与余额，冻结金额并创建待审核提现单。"""
+    """申请提现：校验金额规则与实名，冻结金额并创建待审核提现单。
+
+    金额规则（与前端一致，服务层兜底）：
+    - 最低 50 元；
+    - 必须是 50 的整数倍。
+    """
+    from .constants import WITHDRAW_MIN_AMOUNT, WITHDRAW_STEP
+
     withdraw_amount = _money(amount)
     if withdraw_amount <= 0:
         raise BizError("提现金额必须大于 0", code="WALLET_INVALID_AMOUNT")
+    if withdraw_amount < WITHDRAW_MIN_AMOUNT:
+        raise BizError(
+            f"最低提现金额为 {int(WITHDRAW_MIN_AMOUNT)} 元",
+            code="WALLET_AMOUNT_BELOW_MIN",
+        )
+    if withdraw_amount % WITHDRAW_STEP != 0:
+        raise BizError(
+            f"提现金额必须为 {int(WITHDRAW_STEP)} 的整数倍",
+            code="WALLET_AMOUNT_NOT_STEP",
+        )
 
     account = _get_verified_alipay(user)
 

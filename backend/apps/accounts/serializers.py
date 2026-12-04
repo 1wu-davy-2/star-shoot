@@ -7,14 +7,15 @@ from rest_framework import serializers
 
 from .constants import LEVELS, get_level_by_orders
 from .models import AlipayAccount, ShippingAddress, TalentPhoto, User, UserProfile
-from .services import build_readiness, verify_sms_code
+from .services import build_readiness, verify_email_code
 
 PHONE_RE = r'^1[3-9]\d{9}$'
 
 
 class RegisterSerializer(serializers.Serializer):
     phone = serializers.RegexField(PHONE_RE, max_length=20, label='手机号')
-    code = serializers.CharField(max_length=6, write_only=True, label='短信验证码')
+    email = serializers.EmailField(max_length=254, label='邮箱')
+    code = serializers.CharField(max_length=6, write_only=True, label='邮箱验证码')
     password = serializers.CharField(
         min_length=6, max_length=128, write_only=True,
         style={'input_type': 'password'}, label='密码',
@@ -29,17 +30,25 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError('该手机号已注册')
         return value
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('该邮箱已注册')
+        return value
+
     def validate(self, attrs):
         # 管理员账号不允许通过公开注册接口创建。
         if attrs.get('role') not in (User.Role.TALENT, User.Role.MERCHANT):
             raise serializers.ValidationError('不支持的角色')
-        if not verify_sms_code(attrs['phone'], attrs['code']):
-            raise serializers.ValidationError('验证码错误或已过期')
+        # 验证码走邮箱；手机号仍必填并做格式/唯一性校验。
+        if not verify_email_code(attrs['email'], attrs['code']):
+            raise serializers.ValidationError('邮箱验证码错误或已过期')
         return attrs
 
     def create(self, validated_data):
         user = User.objects.create_user(
             phone=validated_data['phone'],
+            email=validated_data['email'],
             password=validated_data['password'],
             role=validated_data['role'],
         )

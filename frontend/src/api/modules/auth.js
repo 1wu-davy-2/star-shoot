@@ -24,6 +24,11 @@ export const authApi = {
     return http.post(`${AUTH}/sms/send`, { phone })
   },
 
+  /** 发送邮箱验证码（注册用；DEBUG 下返回 code 便于联调） */
+  sendEmailCode(email) {
+    return http.post(`${AUTH}/email/send`, { email })
+  },
+
   /** 主动续期（一般由 client.js 在 401 时自动调用） */
   refresh() {
     return http.refresh()
