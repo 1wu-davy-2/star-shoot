@@ -387,8 +387,11 @@ function goBack() {
 .step.on .txt b { color: var(--ink); }
 .steps .line { width: 14px; height: 14px; color: var(--line); }
 
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+/* 用 minmax(0, 1fr) 而不是 1fr：1fr 的隐含最小值是 auto，
+   会被 input 的固有宽度撑开导致列宽溢出容器（窄屏尤其明显）。 */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metric { min-width: 0; }
 .metric label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
 .req-star { color: var(--danger); }
 .minput {
@@ -408,7 +411,7 @@ function goBack() {
 .row-between { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
 .row-between label { margin-bottom: 0; }
 
-.switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: none; }
 .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .switch i {
   width: 32px; height: 18px; border-radius: 9px; background: #D8DCE6;
@@ -421,7 +424,8 @@ function goBack() {
 }
 .switch input:checked + i { background: var(--brand); }
 .switch input:checked + i::after { transform: translateX(14px); }
-.switch span { font-size: 10px; color: var(--ink-3); font-weight: 600; }
+/* nowrap：避免父容器宽度紧张时「保密」被拆成竖排单字 */
+.switch span { font-size: 10px; color: var(--ink-3); font-weight: 600; white-space: nowrap; }
 .switch input:checked ~ span { color: var(--brand); }
 
 .divider { height: 1px; background: var(--line-soft); margin: 16px 0; }

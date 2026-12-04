@@ -20,19 +20,32 @@ def _display_name(user):
 
 
 class TaskBriefSerializer(serializers.ModelSerializer):
-    """任务简要信息，嵌套在报名 / 订单详情中。"""
+    """任务简要信息，嵌套在报名 / 订单详情中。
+
+    必须带 cover_url：我的任务 / 用户主页的报名列表都用它渲染缩略图，
+    缺这个字段会导致列表只显示占位图标。
+    """
 
     type_label = serializers.CharField(source='get_type_display', read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
+    cover_url = serializers.SerializerMethodField()
+    image_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
         fields = (
             'id', 'title', 'category', 'type', 'type_label', 'commission',
-            'quantity', 'deadline', 'requirement', 'images', 'status',
-            'status_label', 'max_applicants', 'created_at',
+            'quantity', 'deadline', 'requirement', 'images', 'cover_url',
+            'image_count', 'status', 'status_label', 'max_applicants', 'created_at',
         )
         read_only_fields = fields
+
+    def get_cover_url(self, obj):
+        imgs = list(obj.product_images.all()[:1])
+        return imgs[0].url if imgs else ''
+
+    def get_image_count(self, obj):
+        return len(obj.product_images.all())
 
 
 class TaskSerializer(serializers.ModelSerializer):

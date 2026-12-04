@@ -414,7 +414,9 @@ class ApplicationListView(UnifiedAPIView):
         if task_id:
             qs = qs.filter(task_id=task_id)
 
-        qs = qs.select_related('task', 'user').order_by('-applied_at')
+        qs = qs.select_related('task', 'user').prefetch_related(
+            'task__product_images'
+        ).order_by('-applied_at')
         data = TaskApplicationSerializer(qs, many=True, context={'request': request}).data
         return success(data=data, message='获取报名列表成功')
 
@@ -510,7 +512,9 @@ class OrderListView(UnifiedAPIView):
         if task_id:
             qs = qs.filter(task_id=task_id)
 
-        qs = qs.select_related('task', 'talent').prefetch_related('timeline').order_by('-created_at')
+        qs = qs.select_related('task', 'talent').prefetch_related(
+            'timeline', 'task__product_images'
+        ).order_by('-created_at')
         data = OrderSerializer(qs, many=True, context={'request': request}).data
         return success(data=data, message='获取订单列表成功')
 
